@@ -121,8 +121,12 @@ input[type=range]{width:100%;height:44px;accent-color:var(--hot)}
 .pfb button{background:rgba(255,255,255,.14);color:#fff;border:2px solid rgba(255,255,255,.65);border-radius:999px;min-height:50px;padding:0 18px;font-size:17px;font-weight:600}
 .pfb button.n{width:58px;height:58px;padding:0;border-radius:50%;font:800 24px/1 Archivo,sans-serif}
 .pfb .scale{display:flex;justify-content:space-between;width:100%;max-width:330px;font-size:14px;opacity:.85}
-.pfb .wt{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;margin-top:4px}
-.pfb .wt input{width:100px;font:600 20px Inter,sans-serif;padding:8px 10px;border-radius:12px;border:0;text-align:center;color:#1a1a22;background:#fff}
+.pfb .stp{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:380px;font-size:17px;font-weight:600;text-align:left}
+.pfb .stp div{display:flex;align-items:center;gap:8px}
+.pfb .stp button{width:52px;height:52px;min-height:0;padding:0;border-radius:50%;font:800 26px/1 Archivo,sans-serif}
+.pfb .stp input{width:84px;font:700 22px Inter,sans-serif;padding:10px 6px;border-radius:12px;border:0;text-align:center;color:#1a1a22;background:#fff}
+.pfb .q2{font-weight:600;font-size:17px;margin-top:8px}
+.pclock.sm{font-size:clamp(54px,15vw,92px)}
 .pfb button[aria-pressed=true]{background:#fff;color:#1a1a22;border-color:#fff}
 .pfb textarea{width:100%;max-width:520px;min-height:96px;border:0;border-radius:14px;padding:12px;font:16px/1.4 Inter,sans-serif;color:#1a1a22;background:#fff}
 .pbtns{display:flex;gap:10px;max-width:540px;width:100%;margin:0 auto}
@@ -269,14 +273,14 @@ const BEX=[
 ['Plank','bcore','','Forearms down, body straight from head to heels. Squeeze glutes and abs.',''],
 ['Side plank','bcore','','On one forearm, hips up in a straight line. Switch sides.',''],
 ['Dragon flag','bcore','bench','Hold the bench behind your head. Lift your body straight up on your shoulders, then lower it as one piece.',''],
-['Hamstring slider glute bridge','bcore','','On your back, heels on sliders, hips up in a bridge. Slide your heels out and pull them back in without letting your hips drop.',''],
+['Hamstring slider glute bridge','bstr','','On your back, heels on sliders, hips up in a bridge. Slide your heels out and pull them back in without letting your hips drop.',''],
 ['Decline sit-ups','bcore','bench','On a decline bench, feet hooked. Lower under control and sit all the way up.',''],
-['Glute bridge hold','bcore','','On your back, knees bent. Drive your hips up, squeeze your glutes hard and hold at the top.',''],
+['Glute bridge hold','bstr','','On your back, knees bent. Drive your hips up, squeeze your glutes hard and hold at the top.',''],
 ['Reverse dragon flag','bcore','bench','Hold the bench behind your head. Keep your upper back down and lift your straight legs and hips up, then lower slowly.','']
 ];
 const BDOSE={'Box jump':'3 × 5','Single-leg box jump':'3 × 5 each side','Lateral single-leg box jump':'3 × 5 each side','Single-leg calf raise':'3 × 10 each side','Romanian deadlift':['8','5','5','8'],'Hip thrust':['8','5','5','8'],'Step-ups':['8 each side','5 each side','5 each side','8 each side'],'Bulgarian split squat':['8 each side','5 each side','5 each side','8 each side'],'Back squat':['8','5','5','8'],'Triple broad jump':'3 × 3','Bulgarian split squat jump':'3 × 5 each side','Hang clean':['5','3','3','5'],'Dumbbell clean and jerk':['5','3','3'],'Lateral med ball throw':'3 × 5 each side',
 'Saw plank':'60 sec','Leg hold':'1 min','Leg ball pass':'10 reps','Plank':'1 min','Side plank':'1 min each side','Dragon flag':'5 reps','Decline sit-ups':'10 reps','Glute bridge hold':'3 × 30 sec','Kettlebell swing':'3 × 10','Hamstring slider glute bridge':'6 reps','Reverse dragon flag':'5 reps','Bike warm-up':'5 min','Band walk/in place forward':'10 steps','Band walk/in place backward':'10 steps','Band walk/in place lateral side':'10 steps each way','TKE (band)':'3 × 5','Sissy squats':'3 × 5','Split squat hold':'30 sec each side'};
-const BSLOT={'Box jump':'jump','Single-leg box jump':'jump','Lateral single-leg box jump':'jump','Kettlebell swing':'olympic','Romanian deadlift':'ham','Single-leg RDL':'ham','Single-leg extension':'quad','Hang clean':'olympic','Dumbbell clean and jerk':'olympic','Triple broad jump':'jump','Bulgarian split squat jump':'jump','Lateral med ball throw':'throw','Back squat':'squat','Front squat':'squat','Bulgarian split squat':'single','Step-ups':'single','Hip thrust':'hip','Nordic hamstring curl':'ham','Slider hamstring curl':'ham','Single-leg calf raise':'calf','Cable kickback':'glute'};
+const BSLOT={'Box jump':'jump','Single-leg box jump':'jump','Lateral single-leg box jump':'jump','Kettlebell swing':'olympic','Romanian deadlift':'ham','Single-leg RDL':'ham','Single-leg extension':'quad','Hang clean':'olympic','Dumbbell clean and jerk':'olympic','Triple broad jump':'jump','Bulgarian split squat jump':'jump','Lateral med ball throw':'throw','Back squat':'squat','Front squat':'squat','Bulgarian split squat':'single','Step-ups':'single','Hip thrust':'hip','Nordic hamstring curl':'ham','Slider hamstring curl':'ham','Single-leg calf raise':'calf','Cable kickback':'glute','Hamstring slider glute bridge':'ham','Glute bridge hold':'hip'};
 /* ============== END OF EDIT ME ============== */
 
 const TYPES={strength:'Strength',cardio:'Cardio (low impact)'};
@@ -419,8 +423,8 @@ async function flush(){
 addEventListener('online',flush);
 
 /* ---------- guided player ---------- */
-const weighted=e=>e.c==='bath'?/clean|Hack|med ball|Kettlebell/i.test(e.n):e.c==='bstr'?!/Nordic|Slider/.test(e.n):e.c!=='cardio'&&e.g.split(' ').some(x=>x==='db'||x==='gym');
-let lastW=ls.get('hw-weights',{});
+const weighted=e=>e.c==='bath'?/clean|Hack|med ball|Kettlebell/i.test(e.n):e.c==='bstr'?!/Nordic|slider/i.test(e.n):e.c!=='cardio'&&e.g.split(' ').some(x=>x==='db'||x==='gym');
+let lastW=ls.get('hw-weights',{}),lastR=ls.get('hw-reps',{});
 const WSEC={'Bike warm-up':180,'Arm circles forward':30,'Arm circles backward':30};
 const DIST={'Band walk forward':'8 yards','Band walk lateral':'8 yards'};
 const wsec=e=>WSEC[e.n]||60,wdose=e=>DIST[e.n]||durTxt(wsec(e)),durTxt=t=>t>=60?t/60+' min':t+' sec';
@@ -432,12 +436,13 @@ function steps(p){
   const s=[];
   p.warm.forEach(e=>s.push(DIST[e.n]?{k:'Warm-up · '+DIST[e.n],e,t:60,reps:1,dist:DIST[e.n].replace('yards','yd')}:{k:'Warm-up',e,t:wsec(e)}));
   const setStep=(e,n,tag)=>{const h=holdSec(e);return h?{k:`${tag} · set ${n} of 3 · ${h>=60?h/60+' min':h+' sec'}`,e,t:h}:{k:`${tag} · set ${n} of 3 · ${repTxt(e)}`,e,t:30,reps:1}};
+  const logOf=(e,n,of,unit,label)=>({e,n,of,unit,label,rate:n===of,reps:!holdSec(e),wt:weighted(e),sets:unit==='set'});
   if(p.fmt==='sets')p.sets.forEach(([a,b],i)=>{const lab='Superset '+(i+1);for(let n=1;n<=3;n++){
     s.push(setStep(a,n,lab+'A'));
-    s.push(n<3?{rest:1,sw:1,t:15,same:b,nset:n}:{rest:1,sw:1,t:30,prev:a,label:lab});
+    s.push({rest:1,sw:1,t:n<3?15:30,log:logOf(a,n,3,'set',lab+' · set '+n)});
     s.push(setStep(b,n,lab+'B'));
-    s.push(n<3?{rest:1,t:60,same:a,nset:n+1}:{rest:1,t:60,prev:b,label:lab})}});
-  else p.blocks.forEach((b,bi)=>{const sec='Circuit '+'ABC'[bi];for(let r=0;r<b.rounds;r++){b.list.forEach(e=>{s.push({k:`${sec} · round ${r+1} of ${b.rounds}`,e,t:40});s.push({rest:1,t:20,prev:e,label:`${sec} · round ${r+1}`})});s[s.length-1].t+=60;s[s.length-1].brk=1}});
+    s.push({rest:1,t:60,log:logOf(b,n,3,'set',lab+' · set '+n)})}});
+  else p.blocks.forEach((b,bi)=>{const sec='Circuit '+'ABC'[bi];for(let r=0;r<b.rounds;r++){b.list.forEach(e=>{s.push({k:`${sec} · round ${r+1} of ${b.rounds}`,e,t:40});s.push({rest:1,t:20,log:logOf(e,r+1,b.rounds,'round',`${sec} · round ${r+1}`)})});s[s.length-1].t+=60;s[s.length-1].brk=1}});
   p.cool.forEach(e=>s.push({k:'Stretch',e,t:60}));
   return s;
 }
@@ -447,7 +452,7 @@ function bradySteps(p){
   const one=(e,tag,rate)=>{const a=setsOf(e);
     if(a.length>1)a.forEach((x,n)=>s.push({k:`${tag} · set ${n+1} of ${a.length} · ${lab(x)}`,e,t:30,reps:1,big:big(x)}));
     else s.push({k:`${tag} · ${lab(a[0])}`,e,t:60,reps:1,big:big(a[0])});
-    if(rate)s.push({rest:1,t:0,untimed:1,prev:e,label:tag});};
+    if(rate)s.push({rest:1,t:0,untimed:1,log:{e,label:tag,rate:true,reps:false,wt:weighted(e)}});};
   p.warm.forEach(e=>one(e,'Warm-up'));p.ath.forEach(e=>one(e,'Athletic',1));p.lift.forEach(e=>one(e,'Strength',1));(p.core||[]).forEach(e=>one(e,'Core'));
   return s;
 }
@@ -459,11 +464,23 @@ const secsDone=()=>P.s.slice(0,P.i).reduce((a,x)=>a+x.t,0)+((P.s[P.i]?.t||0)-P.l
 function drawFb(){
   P.fbStep=P.i;const st=P.s[P.i],el=$('pfb');
   if(P.finished){el.innerHTML=scale('o',P.overall)+`<textarea id="pnote" placeholder="${P.brady?'Notes (optional)':'Anything to tell Brady? (optional)'}" aria-label="Note for Brady"></textarea>`;return}
-  if(!st||!st.rest||!st.prev){el.innerHTML='';return}
-  const f=P.fb[P.i]||(P.fb[P.i]={}),e=st.prev;
-  if(weighted(e)&&f.w===undefined)f.w=lastW[P.who+'|'+e.n]||'';
-  el.innerHTML=scale('r',f.r)+(weighted(e)?`<label class="wt">Weight used <input id="pw" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(f.w)}"> lbs${e.g.includes('db')?' each':''}</label>`:'');
+  const L=hasLog(st);
+  if(!L){el.innerHTML='';return}
+  const e=L.e,f=P.fb[P.i]||(P.fb[P.i]=initLog(L)),side=/each side/.test(repTxt(e));
+  el.innerHTML=(L.reps?stepper('rp','Reps'+(side?' each side':'')+' done',f.rp):'')
+    +(L.wt?stepper('w','Weight (lbs'+(e.g.includes('db')?' each':'')+')',f.w):'')
+    +(L.rate?`<div class="q2">How hard was ${esc(e.n)}?</div>`+scale('r',f.r):'');
 }
+const hasLog=st=>{const L=st&&st.rest&&st.log;return L&&(L.reps||L.wt||L.rate)?L:null};
+const wStep=e=>e.g.includes('db')?2.5:5;
+function initLog(L){
+  const e=L.e,k=P.who+'|'+e.n,f={};
+  if(L.reps){const t=+(repTxt(e).match(/\d+/)||[8])[0];f.rp=P.carryR[e.n]??(L.sets?t:(lastR[k]??10))}
+  if(L.wt)f.w=P.carryW[e.n]??lastW[k]??'';
+  return f;
+}
+const stepper=(k,label,v)=>`<div class="stp"><span>${label}</span><div><button data-st="${k}" data-d="-1" aria-label="Less">−</button><input id="in-${k}" data-k="${k}" type="number" inputmode="decimal" min="0" value="${esc(v??'')}" aria-label="${label}"><button data-st="${k}" data-d="1" aria-label="More">+</button></div></div>`;
+function autoPause(){const st=P.s[P.i];if(!P.done&&!P.paused&&st&&!st.reps&&!st.untimed){P.paused=P.autoP=true;draw()}}
 function draw(){
   const st=P.s[P.i],d=secsDone(),nx=nextEx(P.i);
   $('player').classList.toggle('rest',!!st.rest);
@@ -471,10 +488,11 @@ function draw(){
   $('pstep').textContent=P.brady?`Step ${P.i+1} of ${P.s.length}`:(P.s.some(x=>x.reps)?'About ':'')+fmt(Math.max(0,P.total-d))+' left';
   $('pname').classList.toggle('q',!!st.rest);
   if(st.rest){
-    $('pkind').textContent=st.untimed?'Log it':st.brk?'Round break':st.sw?'Switch exercises':'Rest';
-    $('pname').textContent=st.prev?'How hard was '+st.prev.n+'?':st.same.n;
+    const L=hasLog(st);
+    $('pkind').textContent=st.untimed?'Log it':P.paused&&P.autoP?'Paused · tap Resume when you\'re done':st.brk?'Round break':st.sw?'Switch exercises':'Rest';
+    $('pname').textContent=L?L.e.n+(L.of?` · ${L.unit} ${L.n} of ${L.of}`:''):nx?nx.e.n:'';
     $('pcue').textContent='';
-    $('pnext').textContent=st.same?`Up next: set ${st.nset} of 3`:nx?'Up next: '+nx.e.n:'';
+    $('pnext').textContent=nx?'Up next: '+nx.e.n:'';
     $('pvid').hidden=!nx||!SHOW_VIDEOS;if(nx){$('pvid').href=vid(nx.e);$('pvid').textContent='Watch next ↗'}
   }else{
     $('pkind').textContent=st.k;$('pname').textContent=st.e.n;
@@ -482,16 +500,23 @@ function draw(){
     $('pvid').hidden=!SHOW_VIDEOS;$('pvid').href=vid(st.e);$('pvid').textContent='Watch how ↗';
     $('pnext').textContent=nx&&!P.s[P.i+1]?.rest?'Next: '+nx.e.n:'';
   }
-  $('pclock').hidden=!!st.untimed;$('pclock').textContent=st.reps?(st.big||st.dist||'8'):fmt(P.left);
+  $('pclock').hidden=!!st.untimed;$('pclock').classList.toggle('sm',!!hasLog(st));$('pclock').textContent=st.reps?(st.big||st.dist||'8'):fmt(P.left);
   $('ppause').textContent=st.untimed?'Next':st.reps?'Done ✓':P.paused?'Resume':'Pause';
   if(P.fbStep!==P.i)drawFb();
 }
 function leaveStep(){
-  const st=P.s[P.i],f=P.fb[P.i];
-  if(st?.rest&&st.prev&&f&&(f.r||f.w)&&!f.sent){f.sent=1;const w=parseFloat(f.w);if(w>0){lastW[P.who+'|'+st.prev.n]=w;ls.set('hw-weights',lastW)}send({kind:'rate',id:P.id,who:who(),exercise:st.prev.n,section:st.label,difficulty:f.r||'',weight:w>0?w:''})}
+  const st=P.s[P.i],f=P.fb[P.i],L=hasLog(st);
+  if(!L||!f)return;
+  if(P.skip.has(P.i-1)&&!f.touched)return;
+  const k=P.who+'|'+L.e.n,rp=L.reps?parseFloat(f.rp):NaN,w=L.wt?parseFloat(f.w):NaN,r=L.rate?(f.r||0):0;
+  if(!(rp>=0)&&!(w>0)&&!r)return;
+  const key=[rp,w,r].join('|');if(f.sent===key)return;f.sent=key;
+  if(w>0){lastW[k]=w;ls.set('hw-weights',lastW);P.carryW[L.e.n]=w}
+  if(rp>=0){lastR[k]=rp;ls.set('hw-reps',lastR);P.carryR[L.e.n]=rp}
+  send({kind:'rate',id:P.id,who:who(),exercise:L.e.n,section:L.label,difficulty:r||'',weight:w>0?w:'',reps:rp>=0?rp:''});
 }
 function go(d){
-  leaveStep();P.i+=d;if(P.i<0)P.i=0;
+  leaveStep();if(P.autoP){P.paused=P.autoP=false}P.i+=d;if(P.i<0)P.i=0;
   if(P.i>=P.s.length){finish();return}
   P.left=P.s[P.i].t;draw();
 }
@@ -506,7 +531,7 @@ async function startPlayer(){
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch(e){}
   try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
   const p=state.plan;
-  P={brady:!!p.brady,start:Date.now(),s:p.brady?bradySteps(p):steps(p),i:0,left:0,t:null,paused:false,done:false,finished:false,endSent:false,fb:{},fbStep:-1,overall:0,who:p.who,dur:p.dur,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+  P={brady:!!p.brady,start:Date.now(),s:p.brady?bradySteps(p):steps(p),i:0,left:0,t:null,paused:false,done:false,finished:false,endSent:false,fb:{},fbStep:-1,overall:0,skip:new Set(),carryW:{},carryR:{},who:p.who,dur:p.dur,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
   P.total=P.s.reduce((a,x)=>a+x.t,0);P.left=P.s[0].t;
   if(p.brady)send({kind:'start',id:P.id,who:who(),dur:'',type:BTYPES[p.type],gear:'Gym',exercises:[['Athletic',p.ath],['Strength',p.lift],['Core',p.core||[]]].filter(x=>x[1].length).map(([t,l])=>t+': '+l.map(e=>e.n+' '+bdose(e)).join(', ')).join(' | ')});
   else send({kind:'start',id:P.id,who:who(),dur:p.dur,type:TYPES[p.type]+(p.fmt==='sets'?' · supersets':' · circuits'),gear:p.where==='gym'?'Gym':(state.gear.map(g=>GEAR[g]).join(', ')||'None'),
@@ -534,17 +559,17 @@ function finish(){
 }
 $('pend').addEventListener('click',closePlayer);
 $('pback').addEventListener('click',()=>{if(!P.done)go(-1)});
-$('pskip').addEventListener('click',()=>{if(!P.done)go(1)});
+$('pskip').addEventListener('click',()=>{if(P.done)return;if(!P.s[P.i].rest)P.skip.add(P.i);go(1)});
 $('ppause').addEventListener('click',()=>{if(P.finished){closePlayer();return}if(P.done)return;if(P.s[P.i].reps||P.s[P.i].untimed){beep(880,.2);go(1);return}P.paused=!P.paused;draw()});
-$('pfb').addEventListener('input',e=>{if(e.target.id!=='pw'||P.done)return;(P.fb[P.i]||(P.fb[P.i]={})).w=e.target.value});
-$('pfb').addEventListener('focusin',e=>{if(e.target.id==='pw'&&!P.paused&&!P.done){P.paused=P.autoP=true;draw()}});
-$('pfb').addEventListener('focusout',e=>{if(e.target.id==='pw'&&P.autoP){P.paused=P.autoP=false;draw()}});
+$('pfb').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k||P.done)return;const f=P.fb[P.i]||(P.fb[P.i]={});f[k]=e.target.value;f.touched=1});
+$('pfb').addEventListener('focusin',e=>{if(e.target.dataset.k)autoPause()});
 $('pfb').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const box=$('pfb');
   if(b.dataset.o){P.overall=+b.dataset.o;box.querySelectorAll('[data-o]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
   if(P.done)return;
-  const f=P.fb[P.i]||(P.fb[P.i]={});
-  if(b.dataset.r){f.r=+b.dataset.r;box.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+  const f=P.fb[P.i]||(P.fb[P.i]={}),L=hasLog(P.s[P.i]);
+  if(b.dataset.st&&L){const k=b.dataset.st,step=k==='w'?wStep(L.e):1,v=Math.max(0,(parseFloat(f[k])||0)+step*(+b.dataset.d));f[k]=Math.round(v*10)/10;f.touched=1;$('in-'+k).value=f[k];autoPause();return}
+  if(b.dataset.r){f.r=+b.dataset.r;f.touched=1;box.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b));autoPause()}
 });
 
 /* ---------- start ---------- */
