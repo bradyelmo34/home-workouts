@@ -208,7 +208,6 @@ const EX=[
 ['Seated lateral raises','push','db','Sit tall with a dumbbell in each hand at your sides. Raise your arms out to shoulder height with a slight bend in the elbows, then lower slowly.','Lighter weight.'],
 ['Bicep curls','pull','db','Dumbbells at your sides, palms forward. Curl up to your shoulders with elbows pinned, lower slowly.','Lighter weight.'],
 ['Superman hold','pull','','Lie face down. Lift your arms and legs a few inches, hold 2 seconds, lower.','Lift only your arms.'],
-['Band row','pull','band','Sit with legs straight and the band around your feet. Pull the ends to your ribs and squeeze your shoulder blades.','Lighter band.'],
 ['Band pull-apart','pull','band','Hold the band at chest height, arms straight. Pull it apart until it touches your chest.','Hands wider apart.'],
 
 ['Dead bug','core','','On your back, arms up, knees over hips. Slowly lower the opposite arm and leg, return, switch.','Move only your legs.'],
@@ -235,7 +234,6 @@ const EX=[
 ['Dumbbell bench press','push','db bench','Lie on the bench, weights over your chest. Lower to chest level, then press up.','Lighter weight.'],
 ['Bench-supported dumbbell row','pull','db bench','One knee and hand on the bench, back flat. Pull the weight to your hip, lower. Switch arms halfway.','Lighter weight.'],
 ['Band face pull','pull','band','Large band anchored at face height (door anchor or around a post). Pull toward your eyes with elbows high.','Lighter band.'],
-['Band lat pulldown','pull','band','Large band anchored high (top of a door). Kneel and pull the ends down to your chest, squeezing your back.','Lighter band.'],
 ['Bike: fast pedal','cardio','bike','Light resistance, pedal fast for the full 40 seconds. Pedal easy during the rest.','Moderate pace instead of fast.'],
 
 ['Leg press','legs','gym','Feet shoulder-width on the plate. Lower until knees reach about 90 degrees, then press without locking your knees.','Lighter weight, smaller range.'],
@@ -296,7 +294,7 @@ const BEX=[
 ['Reverse dragon flag','bcore','bench','','']
 ];
 const BDOSE={'Box jump':'3 × 5','Single-leg box jump':'3 × 5 each side','Lateral single-leg box jump':'3 × 5 each side','Single-leg calf raise':'3 × 10 each side','Romanian deadlift':['8','5','5','8'],'Hip thrust':['8','5','5','8'],'Step-ups':['8 each side','5 each side','5 each side','8 each side'],'Bulgarian split squat':['8 each side','5 each side','5 each side','8 each side'],'Back squat':['8','5','5','8'],'Triple broad jump':'3 × 3','Bulgarian split squat jump':'3 × 5 each side','Hang clean':['5','3','3','5'],'Dumbbell clean and jerk':['5','3','3'],'Lateral med ball throw':'3 × 5 each side',
-'Saw plank':'60 sec','Leg hold':'1 min','Leg ball pass':'10 reps','Plank':'1 min','Side plank':'1 min each side','Dragon flag':'5 reps','Decline sit-ups':'10 reps','Glute bridge hold':'3 × 30 sec','Kettlebell swing':'3 × 10','Hamstring slider glute bridge':'6 reps','Reverse dragon flag':'5 reps','Bike warm-up':'5 min','Band walk/in place forward':'10 steps','Band walk/in place backward':'10 steps','Band walk/in place lateral side':'10 steps each way','TKE (band)':'3 × 5','Sissy squats':'3 × 5','Split squat hold':'30 sec each side'};
+'Saw plank':'60 sec','Leg hold':'1 min','Leg ball pass':'10 reps','Plank':'1 min','Side plank':'1 min each side','Dragon flag':'5 reps','Decline sit-ups':'10 reps','Glute bridge hold':'3 × 30 sec','Kettlebell swing':'3 × 10','Hamstring slider glute bridge':'6 reps','Reverse dragon flag':'5 reps','Bike warm-up':'5 min','Band walk/in place forward':'3 × 10 steps','Band walk/in place backward':'3 × 10 steps','Band walk/in place lateral side':'3 × 10 steps each way','TKE (band)':'3 × 5','Sissy squats':'3 × 5','Split squat hold':'30 sec each side'};
 const BSLOT={'Box jump':'jump','Single-leg box jump':'jump','Lateral single-leg box jump':'jump','Kettlebell swing':'olympic','Romanian deadlift':'ham','Single-leg RDL':'ham','Single-leg extension':'quad','Hang clean':'olympic','Dumbbell clean and jerk':'olympic','Triple broad jump':'jump','Bulgarian split squat jump':'jump','Lateral med ball throw':'throw','Back squat':'squat','Front squat':'squat','Bulgarian split squat':'single','Step-ups':'single','Hip thrust':'hip','Nordic hamstring curl':'ham','Slider hamstring curl':'ham','Single-leg calf raise':'calf','Cable kickback':'glute','Hamstring slider glute bridge':'ham','Glute bridge hold':'hip'};
 /* ============== END OF EDIT ME ============== */
 
@@ -445,14 +443,14 @@ const weighted=e=>e.c==='bath'?/clean|Hack|med ball|Kettlebell/i.test(e.n):e.c==
 let lastW=ls.get('hw-weights',{}),lastR=ls.get('hw-reps',{});
 const WSEC={'Bike warm-up':180,'Arm circles forward':30,'Arm circles backward':30};
 const DIST={'Band walk forward':'8 yards','Band walk lateral':'8 yards'};
-const wsec=e=>WSEC[e.n]||60,wdose=e=>DIST[e.n]||durTxt(wsec(e)),durTxt=t=>t>=60?t/60+' min':t+' sec';
+const wsec=e=>WSEC[e.n]||60,wdose=e=>DIST[e.n]?'3 × '+DIST[e.n]:durTxt(wsec(e)),durTxt=t=>t>=60?t/60+' min':t+' sec';
 const NOPICK=['Bike warm-up','Arm circles backward'];
 const UPPER_WU=['Arm circles forward'],isUp=e=>UPPER_WU.includes(e.n);
 const scale=(k,v)=>`<div class="row">${[1,2,3,4,5].map(n=>`<button class="n" data-${k}="${n}" aria-pressed="${v===n}" aria-label="${n} out of 5">${n}</button>`).join('')}</div><div class="scale"><span>1 = easy</span><span>5 = very hard</span></div>`;
 let P={s:[],i:0,left:0,t:null,paused:false,done:true,fb:{},overall:0},ac=null,lock=null;
 function steps(p){
   const s=[];
-  p.warm.forEach(e=>s.push(DIST[e.n]?{k:'Warm-up · '+DIST[e.n],e,t:60,reps:1,dist:DIST[e.n].replace('yards','yd')}:{k:'Warm-up',e,t:wsec(e)}));
+  p.warm.forEach(e=>{if(DIST[e.n])for(let n=1;n<=3;n++)s.push({k:`Warm-up · set ${n} of 3 · `+DIST[e.n],e,t:30,reps:1,dist:DIST[e.n].replace('yards','yd')});else s.push({k:'Warm-up',e,t:wsec(e)})});
   const setStep=(e,n,tag)=>{const h=holdSec(e);return h?{k:`${tag} · set ${n} of 3 · ${h>=60?h/60+' min':h+' sec'}`,e,t:h}:{k:`${tag} · set ${n} of 3 · ${repTxt(e)}`,e,t:30,reps:1}};
   const logOf=(e,n,of,unit,label)=>({e,n,of,unit,label,rate:n===of,reps:!holdSec(e),wt:weighted(e),sets:unit==='set'});
   if(p.fmt==='sets')p.sets.forEach(([a,b],i)=>s.push({ss:1,untimed:1,e:a,pair:[a,b],lab:'Superset '+(i+1),n:i+1,of:p.sets.length,t:405}));
