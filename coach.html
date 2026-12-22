@@ -86,6 +86,12 @@ small,.mut{color:var(--mut)}
 .exr .r{text-align:right;font-size:14px;white-space:nowrap;line-height:1.6}
 .exr .r b{font-size:16px}
 .hard{color:var(--hot2)}
+.wkg{margin:14px 0}
+.wkg>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;min-height:52px;border-radius:14px;background:var(--soft);font:800 20px Archivo,sans-serif}
+.wkg>summary::-webkit-details-marker{display:none}
+.wkg>summary small{margin-left:auto;font:500 14px Inter,sans-serif;color:var(--mut)}
+.wkg>summary::after{content:'▾';font-size:16px;color:var(--mut)}
+.wkg[open]>summary::after{content:'▴'}
 </style>
 <div id="wk" hidden></div>
 
@@ -150,6 +156,9 @@ function parseSecs(str){
 const has=f=>+f[DF]||+f[WT]||f[RP]!==''&&f[RP]!=null&&!isNaN(+f[RP])&&String(f[RP])!=='';
 const tagOf=f=>{const m=String(f.Section).match(/(round|set) (\d+)$/);return m?`<small>${m[1]==='set'?'S':'R'}${m[2]}</small> `:''};
 const cell=f=>[String(f[RP]??'')!==''?`${esc(f[RP])} reps`:'',+f[WT]?`${esc(f[WT])} lb`:'',+f[DF]?`<b class="${+f[DF]>=4?'hard':''}">${esc(f[DF])}</b>/5`:''].filter(Boolean).join(' · ');
+const wkStart=s=>{const d=new Date(s);if(isNaN(d))return 0;d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()};
+const weeks=l=>{const m=new Map();l.forEach(w=>{const k=wkStart(w.Started);if(!m.has(k))m.set(k,[]);m.get(k).push(w)});return [...m]};
+const wkLabel=k=>{const a=new Date(k),b=new Date(k);b.setDate(b.getDate()+6);const f=x=>x.toLocaleDateString(undefined,{month:'short',day:'numeric'});return f(a)+' – '+(a.getMonth()===b.getMonth()?b.getDate():f(b))};
 const namesIn=w=>parseSecs(w.Exercises).flatMap(s=>s.items.map(i=>i.name));
 const inSec=(f,t)=>t==='Main sets'||t==='Exercises'||t==='Lift'||f.Section===t||String(f.Section).startsWith(t+' ·');
 
@@ -218,7 +227,7 @@ function renderWorkouts(){
   $('wk').innerHTML=`<section><h2>Workouts</h2>
   <div class="chips">${names.map(n=>`<button data-w="${esc(n)}" aria-pressed="${whoF===n}">${esc(n)}</button>`).join('')}</div>
   ${list.length?'':'<p class="msg">No workouts yet.</p>'}
-  ${list.map(w=>{
+  ${weeks(list).map(([wk,ws])=>`<details class="wkg"${wk===wkStart(new Date())?' open':''}><summary>Week of ${esc(wkLabel(wk))}<small>${ws.length} workout${ws.length>1?'s':''}</small></summary>${ws.map(w=>{
     const fb=F.filter(f=>f['Workout ID']===w['Workout ID']);
     const rows=s=>s.items.map(it=>{
       const rs=fb.filter(f=>f.Exercise===it.name&&inSec(f,s.title)&&has(f));
@@ -230,7 +239,7 @@ function renderWorkouts(){
       <p class="mut" style="margin:10px 0 0;font-size:14px">Equipment: ${esc(w.Equipment)||'—'}</p>
       ${parseSecs(w.Exercises).map(s=>`<h4>${esc(s.title)}</h4>${rows(s)}`).join('')}
       <p class="mut" style="font-size:13px;margin:10px 0 0">S = set, R = round. Warm-up and stretches aren't logged.</p></div></details>`;
-  }).join('')}</section>`;
+  }).join('')}</details>`).join('')}</section>`;
 }
 
 /* ---------- library ---------- */
