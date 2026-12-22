@@ -83,7 +83,7 @@ small,.mut{color:var(--mut)}
 .wk .note{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:var(--soft)}
 .wk h4{margin:14px 0 4px;font-size:14px;color:var(--mut);font-weight:600}
 .exr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line)}
-.exr .r{text-align:right;font-size:14px;white-space:nowrap}
+.exr .r{text-align:right;font-size:14px;white-space:nowrap;line-height:1.6}
 .exr .r b{font-size:16px}
 .hard{color:var(--hot2)}
 </style>
@@ -118,13 +118,15 @@ const SHEET_URL='https://script.google.com/macros/s/AKfycbw8g7rRtB7JsKvSAHzB0Lcz
 const NAMES=['Mom','Dad','Brady'];
 const SHOW_VIDEOS=false; /* set to true to bring back the video links */
 
-const DF='Difficulty (1-5)',OD='Overall difficulty (1-5)',WT='Weight (lbs)';
-const CAT={bcore:'Core',bwarm:'Warm-up',bstr:'Strength',bath:'Athletic',warm:'Warm-up',legs:'Legs',push:'Push',pull:'Pull / back',core:'Core',balance:'Balance',cardio:'Cardio',stretch:'Stretch'};
+const DF='Difficulty (1-5)',OD='Overall difficulty (1-5)',WT='Weight (lbs)',RP='Reps';
+const CAT={bcore:'Core',bwarm:'Warm-up',bstr:'Lower strength',bath:'Lower athletic',warm:'Warm-up',legs:'Legs',push:'Push',pull:'Pull / back',core:'Core',balance:'Balance',cardio:'Cardio',stretch:'Stretch'};
 const AREA={bcore:'Core',bwarm:'Warm-up',bstr:'Lower body',bath:'Lower body',warm:'Warm-up',legs:'Lower body',push:'Upper body',pull:'Upper body',core:'Core',balance:'Balance',cardio:'Cardio',stretch:'Stretch'};
 const GEAR={box:'Plyo box',kb:'Kettlebell',chair:'Chair',db:'Dumbbells',band:'Large bands',mini:'Small bands',bench:'Bench',stairs:'Stairs',bike:'Exercise bike',gym:'Gym machines'};
 const MUSCLE={'Jump squat':'Power','Depth drop':'Power','Triple broad jump':'Power','Bulgarian split squat jump':'Power','Hang clean':'Power','Dumbbell clean and jerk':'Power','Lateral med ball throw':'Power','Hack squat':'Quads','Kettlebell swing':'Power','Box jump':'Power','Single-leg box jump':'Power','Lateral single-leg box jump':'Power','Decline sit-ups':'Core','Glute bridge hold':'Glutes','Single-leg extension':'Quads','Romanian deadlift':'Hamstrings','Single-leg RDL':'Hamstrings','Saw plank':'Core','Leg hold':'Core','Leg ball pass':'Core','Dragon flag':'Core','Hamstring slider glute bridge':'Hamstrings','Reverse dragon flag':'Core','Back squat':'Quads','Front squat':'Quads','Hip thrust':'Glutes','Nordic hamstring curl':'Hamstrings','Slider hamstring curl':'Hamstrings','Single-leg calf raise':'Calves','Cable kickback':'Glutes','TKE (band)':'Quads','Sissy squats':'Quads','Split squat hold':'Quads','Single-leg glute bridge':'Glutes','Step-back lunge':'Quads','Standing calf raises':'Calves','Wall sit':'Quads','Goblet squat':'Quads','Dumbbell Romanian deadlift':'Hamstrings','Banded side steps':'Glutes','Step-ups':'Quads','Push-up':'Chest','Chair dips':'Triceps','Dumbbell floor press':'Chest','Dumbbell shoulder press':'Shoulders','Seated lateral raises':'Shoulders','Seated lateral raises':'Shoulders','Bicep curls':'Biceps','Superman hold':'Back','Band row':'Back','Band pull-apart':'Back','Dead bug':'Core','Bird dog':'Core','Plank':'Core','Side plank':'Core','Suitcase carry':'Core','Single-leg stand':'Balance','Mini-band glute bridge':'Glutes','Mini-band kickback':'Glutes','Bench hip thrust':'Glutes','Bulgarian split squat':'Quads','Dumbbell bench press':'Chest','Bench-supported dumbbell row':'Back','Band face pull':'Shoulders','Band lat pulldown':'Back','Bike: fast pedal':'Cardio','Leg press':'Quads','Leg curl machine':'Hamstrings','Leg extension machine':'Quads','Cable pull-through':'Glutes','Machine chest press':'Chest','Machine shoulder press':'Shoulders','Cable chest fly':'Chest','Cable triceps pushdown':'Triceps','Lat pulldown':'Back','Seated cable row':'Back','Cable face pull':'Shoulders','Assisted pull-up machine':'Back','Treadmill incline walk':'Cardio'};
-const ORDER={area:['Upper body','Lower body','Core','Cardio','Balance','Warm-up','Stretch'],muscle:['Power','Chest','Shoulders','Triceps','Back','Biceps','Quads','Glutes','Hamstrings','Calves','Core','Balance','Cardio','Warm-up','Stretch'],place:['Home (also works at the gym)','Gym only'],cat:['Warm-up','Athletic','Strength','Legs','Push','Pull / back','Core','Balance','Cardio','Stretch'],gear:['No equipment',...Object.values(GEAR)]};
+const ORDER={area:['Upper body','Lower body','Core','Cardio','Balance','Warm-up','Stretch'],muscle:['Power','Chest','Shoulders','Triceps','Back','Biceps','Quads','Glutes','Hamstrings','Calves','Core','Balance','Cardio','Warm-up','Stretch'],place:['Home (also works at the gym)','Gym only'],cat:['Warm-up','Lower athletic','Lower strength','Legs','Push','Pull / back','Core','Balance','Cardio','Stretch'],gear:['No equipment',...Object.values(GEAR)]};
 const GROUPS={parents:{area:'Upper / lower / core / cardio',place:'Home vs gym',muscle:'Muscle group',gear:'Equipment',cat:'Workout section'},brady:{cat:'Lift section',muscle:'Muscle group',area:'Upper / lower / core',gear:'Equipment'}};
+const SECS={parents:{all:'All',warm:'Warm-up',str:'Strength',cardio:'Cardio',stretch:'Stretch'},brady:{all:'All',bwarm:'Warm-up',bath:'Lower athletic',bstr:'Lower strength',bcore:'Core'}};
+const inSecF=(e,k)=>k==='all'||e.c===k||(k==='str'&&['legs','push','pull','core','balance'].includes(e.c));
 const LIBWHO={parents:{label:'Mom & Dad',names:['Mom','Dad']},brady:{label:'Brady',names:['Brady']}};
 const KEYS={place:e=>[e.g.includes('gym')?'Gym only':'Home (also works at the gym)'],area:e=>[AREA[e.c]],muscle:e=>[MUSCLE[e.n]||CAT[e.c]],gear:e=>e.g?e.g.split(' ').map(x=>GEAR[x]||x):['No equipment'],cat:e=>[CAT[e.c]]};
 
@@ -136,7 +138,7 @@ const dayStart=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-
 const statusTag=s=>s==='Finished'?'<span class="tag hot">Finished</span>':s==='Ended early'?'<span class="tag">Ended early</span>':'<span class="tag">Didn\'t finish</span>';
 const vid=n=>'https://www.youtube.com/results?search_query='+encodeURIComponent(n+' exercise beginner proper form');
 
-let EX=[],W=[],F=[],BD={},SA={},libWho='parents',grpBy={parents:'area',brady:'cat'},view='overview',q='',whoF='All',haveData=false;
+let EX=[],W=[],F=[],BD={},SA={},libWho='parents',grpBy={parents:'area',brady:'cat'},secF={parents:'all',brady:'all'},view='overview',q='',whoF='All',haveData=false;
 
 /* Sections + exercises a workout contained, read from the sheet's Exercises column */
 function parseSecs(str){
@@ -145,6 +147,9 @@ function parseSecs(str){
     return {title,items:body.split(', ').map(x=>{const d=x.match(/^(\D*?) (\d.*)$/);return d?{name:d[1],dose:d[2]}:{name:x,dose:''}})};
   });
 }
+const has=f=>+f[DF]||+f[WT]||f[RP]!==''&&f[RP]!=null&&!isNaN(+f[RP])&&String(f[RP])!=='';
+const tagOf=f=>{const m=String(f.Section).match(/(round|set) (\d+)$/);return m?`<small>${m[1]==='set'?'S':'R'}${m[2]}</small> `:''};
+const cell=f=>[String(f[RP]??'')!==''?`${esc(f[RP])} reps`:'',+f[WT]?`${esc(f[WT])} lb`:'',+f[DF]?`<b class="${+f[DF]>=4?'hard':''}">${esc(f[DF])}</b>/5`:''].filter(Boolean).join(' · ');
 const namesIn=w=>parseSecs(w.Exercises).flatMap(s=>s.items.map(i=>i.name));
 const inSec=(f,t)=>t==='Main sets'||t==='Exercises'||t==='Lift'||f.Section===t||String(f.Section).startsWith(t+' ·');
 
@@ -157,7 +162,7 @@ async function load(){
     const r=await fetch(SHEET_URL,{signal:ctl.signal});
     const d=await r.json();clearTimeout(tm);
     W=(d.workouts||[]).filter(w=>w['Workout ID']).sort((a,b)=>new Date(b.Started)-new Date(a.Started));
-    F=(d.feedback||[]).sort((a,b)=>new Date(a.Time)-new Date(b.Time));
+    F=(d.feedback||[]).sort((a,b)=>new Date(a.Time)-new Date(b.Time));{const m=new Map();F.forEach(f=>m.set(f['Workout ID']+'|'+f.Exercise+'|'+f.Section,f));F=[...m.values()]}
     haveData=true;$('stamp').textContent='Updated '+dt(new Date());
     renderOverview();renderWorkouts();renderLibrary();show();
   }catch(e){clearTimeout(tm);$('ov').innerHTML='<p class="msg">Couldn\'t reach your Google Sheet. Check your connection and tap Refresh.</p>'}
@@ -216,15 +221,15 @@ function renderWorkouts(){
   ${list.map(w=>{
     const fb=F.filter(f=>f['Workout ID']===w['Workout ID']);
     const rows=s=>s.items.map(it=>{
-      const rs=fb.filter(f=>f.Exercise===it.name&&inSec(f,s.title)&&(+f[DF]||+f[WT]));
-      const r=rs.length?rs.map(f=>{const rd=String(f.Section).match(/round (\d+)/);return `${rd?`<small>R${rd[1]}</small> `:''}${+f[DF]?`<b class="${+f[DF]>=4?'hard':''}">${esc(f[DF])}</b>/5`:''}${+f[WT]?` <small>${esc(f[WT])} lb</small>`:''}`}).join(' &nbsp;'):'<small>not rated</small>';
+      const rs=fb.filter(f=>f.Exercise===it.name&&inSec(f,s.title)&&has(f));
+      const r=rs.length?rs.map(f=>`<span style="display:block">${tagOf(f)}${cell(f)}</span>`).join(''):'<small>not logged</small>';
       return `<div class="exr"><span>${esc(it.name)}${it.dose?` <small>${esc(it.dose)}</small>`:''}</span><span class="r">${r}</span></div>`}).join('');
     return `<details class="wk"><summary><b>${esc(w.Who)} · ${esc(dt(w.Started))}</b><span class="chev" aria-hidden="true">▼</span>
       <span class="meta"><span>${esc(w['Length (min)'])} min · ${esc(w.Type)}</span>${statusTag(w.Status)}<span>${esc(w['Minutes done'])} min done</span>${w[OD]?`<span>Overall <b class="${+w[OD]>=4?'hard':''}">${esc(w[OD])}/5</b></span>`:''}${fb.length?`<span>${fb.length} rating${fb.length>1?'s':''}</span>`:''}</span></summary>
       <div class="body">${w.Note?`<p class="note">“${esc(w.Note)}”</p>`:''}
       <p class="mut" style="margin:10px 0 0;font-size:14px">Equipment: ${esc(w.Equipment)||'—'}</p>
       ${parseSecs(w.Exercises).map(s=>`<h4>${esc(s.title)}</h4>${rows(s)}`).join('')}
-      <p class="mut" style="font-size:13px;margin:10px 0 0">Warm-up and cool-down aren't rated.</p></div></details>`;
+      <p class="mut" style="font-size:13px;margin:10px 0 0">S = set, R = round. Warm-up and stretches aren't logged.</p></div></details>`;
   }).join('')}</section>`;
 }
 
@@ -232,7 +237,7 @@ function renderWorkouts(){
 function renderLibrary(){
   if(EX===null){$('lib').innerHTML='<p class="msg">The library loads when this page is on the same site as index.html (your GitHub Pages site).</p>';return}
   if(!EX.length){$('lib').innerHTML='<p class="msg">Loading exercises…</p>';return}
-  const B=libWho==='brady',grp=grpBy[libWho],names=LIBWHO[libWho].names,pool=EX.filter(e=>e.b===B);
+  const B=libWho==='brady',grp=grpBy[libWho],names=LIBWHO[libWho].names,sf=secF[libWho],pool=EX.filter(e=>e.b===B&&inSecF(e,sf));
   const dose=e=>{const v=BD[SA[e.n]||e.n]||(/Bulgarian|Step-ups|Single-leg/.test(e.n)?'3 × 8 each side':'3 × 8');if(!Array.isArray(v))return v;return v.every(x=>x===v[0])?v.length+' × '+v[0]:v.join(' / ')};
   const stat=e=>names.map(n=>{
     const done=W.filter(w=>w.Who===n&&namesIn(w).includes(e.n)).length;
@@ -243,10 +248,9 @@ function renderLibrary(){
     return `${esc(n)}: in ${done} workout${done===1?'':'s'}${rs.length?` · avg <b class="${avg>=4?'hard':''}">${avg.toFixed(1)}/5</b>`:''}${lw?` · last ${esc(lw)} lb${mx>+lw?`, best ${mx} lb`:''}`:''}`;
   }).join(' · ');
   const dOnly=s=>{const x=new Date(s);return isNaN(x)?'':x.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
-  const hist=e=>{const rs=F.filter(f=>names.includes(f.Who)&&f.Exercise===e.n&&(+f[DF]||+f[WT])).sort((a,b)=>new Date(b.Time)-new Date(a.Time));
-    if(!rs.length)return '<p class="mut" style="font-size:13px;margin-top:6px">No ratings yet</p>';
-    return `<details class="hist"><summary>Ratings (${rs.length}) ▾</summary>${rs.map(f=>{const rd=String(f.Section).match(/round (\d+)/);
-      return `<div class="hr"><span>${esc(dOnly(f.Time))}${names.length>1?` · ${esc(f.Who)}`:''}${rd?` <small>R${rd[1]}</small>`:''}</span><span>${+f[DF]?`<b class="${+f[DF]>=4?'hard':''}">${esc(f[DF])}</b>/5`:'—'}${+f[WT]?` · ${esc(f[WT])} lb`:''}</span></div>`}).join('')}</details>`};
+  const hist=e=>{const rs=F.filter(f=>names.includes(f.Who)&&f.Exercise===e.n&&has(f)).sort((a,b)=>new Date(b.Time)-new Date(a.Time));
+    if(!rs.length)return '<p class="mut" style="font-size:13px;margin-top:6px">Nothing logged yet</p>';
+    return `<details class="hist"><summary>Log (${rs.length}) ▾</summary>${rs.map(f=>`<div class="hr"><span>${esc(dOnly(f.Time))}${names.length>1?` · ${esc(f.Who)}`:''} ${tagOf(f)}</span><span>${cell(f)}</span></div>`).join('')}</details>`};
   const ql=q.trim().toLowerCase();
   const shown=pool.filter(e=>!ql||(e.n+' '+e.cue+' '+KEYS.muscle(e)+' '+KEYS.gear(e).join(' ')).toLowerCase().includes(ql));
   const groups={};shown.forEach(e=>KEYS[grp](e).forEach(k=>(groups[k]=groups[k]||[]).push(e)));
@@ -257,7 +261,8 @@ function renderLibrary(){
   $('lib').innerHTML=`<section><h2>Exercise library <small style="font:500 16px Inter,sans-serif">${shown.length} exercises</small></h2>
   <div class="chips" aria-label="Whose exercises">${Object.entries(LIBWHO).map(([k,o])=>`<button data-lw="${k}" aria-pressed="${libWho===k}">${o.label} · ${EX.filter(e=>e.b===(k==='brady')).length}</button>`).join('')}</div>
   <div class="tools"><input id="q" type="search" placeholder="Search exercises" aria-label="Search exercises" value="${esc(q)}"></div>
-  <div class="chips" style="margin-top:10px"><span class="mut" style="font-size:14px;align-self:center">Group by:</span>${Object.entries(GROUPS[libWho]).map(([k,l])=>`<button data-g="${k}" aria-pressed="${grp===k}">${l}</button>`).join('')}</div>
+  <div class="chips" style="margin-top:10px"><span class="mut" style="font-size:14px;align-self:center">Show:</span>${Object.entries(SECS[libWho]).map(([k,l])=>`<button data-sf="${k}" aria-pressed="${sf===k}">${l}</button>`).join('')}</div>
+  <div class="chips"><span class="mut" style="font-size:14px;align-self:center">Group by:</span>${Object.entries(GROUPS[libWho]).map(([k,l])=>`<button data-g="${k}" aria-pressed="${grp===k}">${l}</button>`).join('')}</div>
   ${order.map(k=>`<div class="grp"><h3>${esc(k)}</h3><small>${groups[k].length}</small></div><div class="lib">${groups[k].map(card).join('')}</div>`).join('')||'<p class="msg">No exercises match.</p>'}</section>`;
 }
 
@@ -268,7 +273,7 @@ function show(){
 }
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;show()});
 $('wk').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;whoF=b.dataset.w;renderWorkouts()});
-$('lib').addEventListener('click',e=>{const w=e.target.closest('[data-lw]');if(w){libWho=w.dataset.lw;renderLibrary();return}const b=e.target.closest('[data-g]');if(!b)return;grpBy[libWho]=b.dataset.g;renderLibrary()});
+$('lib').addEventListener('click',e=>{const w=e.target.closest('[data-lw]');if(w){libWho=w.dataset.lw;renderLibrary();return}const x=e.target.closest('[data-sf]');if(x){secF[libWho]=x.dataset.sf;renderLibrary();return}const b=e.target.closest('[data-g]');if(!b)return;grpBy[libWho]=b.dataset.g;renderLibrary()});
 $('lib').addEventListener('input',e=>{if(e.target.id!=='q')return;q=e.target.value;const pos=e.target.selectionStart;renderLibrary();const i=$('q');i.focus();try{i.setSelectionRange(pos,pos)}catch(_){}});
 $('refresh').addEventListener('click',()=>{load();loadLibrary()});
 show();load();loadLibrary();
