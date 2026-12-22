@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Home workouts</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#c63d22">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Workouts">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAABSUlEQVR42u3SMQ0AAAgEsdeCD+yjCwOsbE2q4HKZLjhFAsyBOTAH5sAcmANzYA7MgTnAHJgDc2AOzIE5MAfmwByYA8yBOTAH5sAcmANzYA7MgTnAHJgDc2AOzIE5MAfmwByYA3OAOTAH5sAcmANzYA7MgTkwB5gDc2AOzIE5MAfmwByYA3OAOTAH5sAcmANzYA7MgTkwB+YAc2AOzIE5MAfmwByYA3NgDjAH5sAcmANzYA7MgTkwB+YAc2AOzIE5MAfmwByYA3NgDswB5sAcmANzYA7MgTkwB+bAHGAOzIE5MAfmwByYA3NgDswB5sAcmANzYA7MgTkwB+bAHJgDzIE5MAfmwByYA3NgDsyBOcAcmANzYA7MgTkwB+bAHJgDzIE5MAfmwByYA3NgDsyBOTAHmANzYA7MgTkwB+bAHJgDc4A5MAfm4MsCXRLjQa//UTwAAAAASUVORK5CYII=">
 <meta name="claude:search" content="A home workout builder for two people. Pick who is working out, choose a length from 20 to 60 minutes, a workout style and the equipment at home, then get a timed plan with a warm-up, circuits or supersets, and a stretch after cardio, plus a guided timer that walks through each move. Bold coral and white with large type, like a simple fitness app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -546,6 +552,7 @@ function start(d){
   if(d&&d.dur)state=Object.assign(state,d);
   renderAll();flush();
 }
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.claude?.hot?.snapshot(()=>state);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
