@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#141318);--ink:light-dark(#1a1a22,#f3f1ee);--mut:light-dark(#5b5b66,#b4b1ad);--hot:#c63d22;--hot2:light-dark(#b8361c,#ff7a5c);--soft:light-dark(#fdeee9,#2c1e1a);--line:light-dark(#e7e3e0,#2f2d33);--card:light-dark(#fff,#1c1b21)}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
 button,input{font:inherit}
@@ -86,6 +86,9 @@ small,.mut{color:var(--mut)}
 .exr .r{text-align:right;font-size:14px;white-space:nowrap;line-height:1.6}
 .exr .r b{font-size:16px}
 .hard{color:var(--hot2)}
+.stars{white-space:nowrap;letter-spacing:1px;color:var(--line);font-size:16px}
+.stars b{color:var(--hot2);font-weight:400}
+.dif{display:block;font-size:14px;color:var(--mut)}
 .wkg{margin:14px 0}
 .wkg>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;min-height:52px;border-radius:14px;background:var(--soft);font:800 20px Archivo,sans-serif}
 .wkg>summary::-webkit-details-marker{display:none}
@@ -164,7 +167,8 @@ function parseSecs(str){
 }
 const has=f=>+f[DF]||+f[WT]||f[RP]!==''&&f[RP]!=null&&!isNaN(+f[RP])&&String(f[RP])!=='';
 const tagOf=f=>{const m=String(f.Section).match(/(round|set) (\d+)$/);return m?`<small>${m[1]==='set'?'S':'R'}${m[2]}</small> `:''};
-const cell=f=>[String(f[RP]??'')!==''?`${esc(f[RP])} reps`:'',+f[WT]?`${esc(f[WT])} lb`:'',+f[DF]?`<b class="${+f[DF]>=4?'hard':''}">${esc(f[DF])}</b>/5`:''].filter(Boolean).join(' · ');
+const stars=n=>{n=Math.round(+n);return `<span class="stars" role="img" aria-label="Difficulty ${n} out of 5"><b>${'★'.repeat(n)}</b>${'☆'.repeat(5-n)}</span>`};
+const cell=(f,noD)=>[String(f[RP]??'')!==''?`${esc(f[RP])} reps`:'',+f[WT]?`${esc(f[WT])} lb`:'',!noD&&+f[DF]?stars(f[DF]):''].filter(Boolean).join(' · ');
 const wkStart=s=>{const d=new Date(s);if(isNaN(d))return 0;d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()};
 const weeks=l=>{const m=new Map();l.forEach(w=>{const k=wkStart(w.Started);if(!m.has(k))m.set(k,[]);m.get(k).push(w)});return [...m]};
 const wkLabel=k=>{const a=new Date(k),b=new Date(k);b.setDate(b.getDate()+6);const f=x=>x.toLocaleDateString(undefined,{month:'short',day:'numeric'});return f(a)+' – '+(a.getMonth()===b.getMonth()?b.getDate():f(b))};
@@ -240,8 +244,9 @@ function renderWorkouts(){
     const fb=F.filter(f=>f['Workout ID']===w['Workout ID']);
     const rows=s=>s.items.map(it=>{
       const rs=fb.filter(f=>f.Exercise===it.name&&inSec(f,s.title)&&has(f));
-      const r=rs.length?rs.map(f=>`<span style="display:block">${tagOf(f)}${cell(f)}</span>`).join(''):'<small>not logged</small>';
-      return `<div class="exr"><span>${esc(it.name)}${it.dose?` <small>${esc(it.dose)}</small>`:''}</span><span class="r">${r}</span></div>`}).join('');
+      const dfs=rs.filter(f=>+f[DF]),dif=dfs.length?dfs[dfs.length-1][DF]:0,lines=rs.map(f=>[f,cell(f,1)]).filter(x=>x[1]);
+      const r=lines.length?lines.map(([f,c])=>`<span style="display:block">${tagOf(f)}${c}</span>`).join(''):rs.length?'':'<small>not logged</small>';
+      return `<div class="exr"><span>${esc(it.name)}${it.dose?` <small>${esc(it.dose)}</small>`:''}${dif?`<span class="dif">Difficulty ${stars(dif)}</span>`:''}</span><span class="r">${r}</span></div>`}).join('');
     return `<details class="wk"><summary><b>${esc(w.Who)} · ${esc(dt(w.Started))}</b><span class="chev" aria-hidden="true">▼</span>
       <span class="meta"><span>${esc(w['Length (min)'])} min · ${esc(w.Type)}</span>${statusTag(w.Status)}<span>${esc(w['Minutes done'])} min done</span>${w[OD]?`<span>Overall <b class="${+w[OD]>=4?'hard':''}">${esc(w[OD])}/5</b></span>`:''}${fb.length?`<span>${fb.length} rating${fb.length>1?'s':''}</span>`:''}</span></summary>
       <div class="body">${w.Note?`<p class="note">“${esc(w.Note)}”</p>`:''}
