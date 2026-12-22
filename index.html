@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home workouts</title>
+<meta name="claude:search" content="A home workout builder for two people. Pick who is working out, choose a length from 20 to 60 minutes, a workout style and the equipment at home, then get a timed plan with a warm-up, circuits or supersets, and a stretch after cardio, plus a guided timer that walks through each move. Bold coral and white with large type, like a simple fitness app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141318);--ink:light-dark(#1a1a22,#f3f1ee);--mut:light-dark(#5b5b66,#b4b1ad);--hot:#c63d22;--hot2:light-dark(#b8361c,#ff7a5c);--soft:light-dark(#fdeee9,#2c1e1a);--line:light-dark(#e7e3e0,#2f2d33);--card:light-dark(#fff,#1c1b21)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--hot2);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--hot);color:#fff;padding:34px 0 38px}
+.hero h1{font-size:clamp(36px,7vw,52px);font-weight:800}
+.hero p{margin:8px 0 22px;font-size:19px}
+.hrow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.coachbtn{flex:none;display:inline-flex;align-items:center;min-height:40px;margin-top:2px;padding:0 14px;border:2px solid rgba(255,255,255,.75);border-radius:999px;color:#fff;font-size:14px;font-weight:600;text-decoration:none}
+.coachbtn:hover{background:rgba(255,255,255,.15)}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.who button{background:#fff;color:#1a1a22;border:0;border-radius:18px;padding:18px 12px;text-align:left;min-height:124px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.who button[aria-pressed=true]{background:#1a1a22;color:#fff}
+.who b{display:block;font:800 clamp(24px,6vw,42px)/1 Archivo,sans-serif;margin-bottom:8px}
+.who span{font-size:14px;opacity:.85}
+</style>
+<header class="hero"><div class="wrap">
+<div class="hrow"><h1>Home workouts</h1><a class="coachbtn" href="coach.html">Coach view</a></div>
+<p>Who's working out today?</p>
+<div class="who" id="who"></div>
+</div></header>
+
+<style>
+.build{padding:28px 18px 6px}
+.build h2{font-size:28px}
+.lbl{font-weight:600;font-size:15px;color:var(--mut);margin:22px 0 8px}
+.len{display:flex;align-items:baseline;gap:10px}
+.len output{font:800 58px/1 Archivo,sans-serif;color:var(--hot2)}
+input[type=range]{width:100%;height:44px;accent-color:var(--hot)}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:46px;font-size:16px}
+.chips button[aria-pressed=true]{border-color:var(--hot);background:var(--soft);font-weight:600}
+</style>
+<section class="build wrap" id="build">
+<h2>Build today's workout</h2>
+<div id="pctl"><div class="lbl">Where are you working out?</div>
+<div class="chips" id="where"></div>
+<p class="lbl" id="gymnote" hidden>Uses gym machines, cables, dumbbells and cardio machines.</p>
+<div class="lbl">How long?</div>
+<div class="len"><output id="mins">30</output><span>minutes</span></div>
+<input type="range" id="dur" min="20" max="60" step="5" value="30" aria-label="Workout length in minutes">
+<div class="ticks"><span>20</span><span>30</span><span>40</span><span>50</span><span>60</span></div></div>
+<div class="lbl">What kind?</div>
+<div class="chips" id="types"></div>
+<div id="pctl2"><div class="lbl">How do you want to do it?</div>
+<div class="chips" id="fmts"></div>
+<div id="gearbox"><div class="lbl">What's at home? (tap all that apply)</div>
+<div class="chips" id="gear"></div></div></div>
+</section>
+
+<style>
+.plan{padding:26px 18px 40px}
+.plan h2{font-size:clamp(26px,5vw,34px)}
+.sub{color:var(--mut);margin:6px 0 0}
+.bar{display:flex;gap:3px;margin:18px 0 4px}
+.bar i{display:block;font-style:normal;color:#fff;font-size:13px;font-weight:600;padding:8px 4px;text-align:center;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--hot)}
+.bar i.calm{background:#5b5b66}
+.blk{border:2px solid var(--line);border-radius:18px;padding:16px 18px 6px;margin:16px 0;background:var(--card)}
+.blk h3{font-size:23px}
+.blk .meta{color:var(--mut);font-size:15px;margin:4px 0 8px}
+.ex{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.ex b{font-size:18px}
+.ex p{margin:0;grid-column:1/-1;color:var(--mut);font-size:15px}
+.ex p em{font-style:normal;color:var(--ink)}
+.ex .dose{color:var(--hot2);font-weight:600}
+.ex a{color:var(--hot2);font-weight:600;font-size:15px;align-self:center;white-space:nowrap;padding:8px 0}
+.acts{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-top:18px}
+.btn{border:0;border-radius:14px;padding:14px 18px;min-height:56px;font-weight:600;font-size:18px}
+.go{background:var(--hot);color:#fff}
+.ghost{background:var(--soft);color:var(--ink)}
+.hint{font-size:19px;padding:20px;border-radius:16px;background:var(--soft);margin:0}
+.fine{font-size:14px;color:var(--mut);margin-top:26px}
+</style>
+<section class="plan wrap" id="plan"></section>
+
+<style>
+.player{position:fixed;inset:0;background:var(--hot);color:#fff;display:none;flex-direction:column;z-index:10;padding:18px 18px max(18px,env(safe-area-inset-bottom))}
+.player.on{display:flex}
+.player.rest{background:#1a1a22}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:15px;font-weight:600}
+.pend{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.7);border-radius:12px;min-height:44px;padding:0 16px}
+.prog{height:8px;background:rgba(255,255,255,.3);border-radius:4px;overflow:hidden;margin:12px 0}
+.prog i{display:block;height:100%;background:#fff;width:0}
+.pmid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;overflow:auto}
+.pkind{font-weight:600;font-size:17px;opacity:.9}
+.pname{font:800 clamp(32px,8vw,58px)/1.05 Archivo,sans-serif}
+.pclock{font:800 clamp(90px,26vw,170px)/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.pcue{max-width:32em;font-size:18px}
+.pvid{color:#fff;font-weight:600;padding:8px}
+.pnext{font-size:16px;opacity:.85}
+.pname.q{font-size:clamp(24px,6vw,40px)}
+.pfb{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%}
+.pfb .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.pfb button{background:rgba(255,255,255,.14);color:#fff;border:2px solid rgba(255,255,255,.65);border-radius:999px;min-height:50px;padding:0 18px;font-size:17px;font-weight:600}
+.pfb button.n{width:58px;height:58px;padding:0;border-radius:50%;font:800 24px/1 Archivo,sans-serif}
+.pfb .scale{display:flex;justify-content:space-between;width:100%;max-width:330px;font-size:14px;opacity:.85}
+.pfb .wt{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:600;margin-top:4px}
+.pfb .wt input{width:100px;font:600 20px Inter,sans-serif;padding:8px 10px;border-radius:12px;border:0;text-align:center;color:#1a1a22;background:#fff}
+.pfb button[aria-pressed=true]{background:#fff;color:#1a1a22;border-color:#fff}
+.pfb textarea{width:100%;max-width:520px;min-height:96px;border:0;border-radius:14px;padding:12px;font:16px/1.4 Inter,sans-serif;color:#1a1a22;background:#fff}
+.pbtns{display:flex;gap:10px;max-width:540px;width:100%;margin:0 auto}
+.pbtns button[hidden]{display:none}
+.pbtns button{flex:1;background:#fff;color:#1a1a22;border:0;border-radius:14px;min-height:58px;font-weight:600;font-size:17px}
+</style>
+<div class="player" id="player" role="dialog" aria-label="Guided workout">
+<div class="ptop"><span id="pstep"></span><button class="pend" id="pend">End</button></div>
+<div class="prog"><i id="pbar"></i></div>
+<div class="pmid">
+<div class="pkind" id="pkind"></div>
+<div class="pname" id="pname"></div>
+<div class="pclock" id="pclock"></div>
+<div class="pfb" id="pfb"></div>
+<div class="pcue" id="pcue"></div>
+<a class="pvid" id="pvid" target="_blank" rel="noopener">Watch how ↗</a>
+<div class="pnext" id="pnext"></div>
+</div>
+<div class="pbtns"><button id="pback">Back</button><button id="ppause">Pause</button><button id="pskip">Skip</button></div>
+</div>
+
+<script>
+{
+/* ================= EDIT ME =================
+   PEOPLE: names and starting choices for each person.
+   EX: every exercise. Format:
+   [name, category, equipment needed ('' = none; 'db chair' = both), how-to, easier option, video link]
+   Leave the video link off to use a YouTube search, or paste your own link
+   (e.g. your own YouTube/Google Drive video) as the 6th item.
+   SHEET_URL: paste your Google Apps Script web app link here so every
+   workout and rating is sent to your Google Sheet / coach view.          */
+const SHEET_URL='https://script.google.com/macros/s/AKfycbw8g7rRtB7JsKvSAHzB0LczHWY8FkESQQtiWIwUOaGpllY5MrXNxRPXFacNktKgaSNu4w/exec';
+const SHOW_VIDEOS=false; /* set to true to bring back the video links */
+const PEOPLE={
+  mom:{name:'Mom',type:'strength',gear:['bike']},
+  dad:{name:'Dad',type:'strength',gear:['bike']},
+  brady:{name:'Brady',type:'lstr',gear:[]}
+};
+const EX=[
+['Bike warm-up','warm','bike','Easy, steady pedaling with light resistance to get warm.',''],
+['Arm circles forward','warm','','Arms straight out to the sides. Small forward circles that slowly get bigger.',''],
+['Arm circles backward','warm','','Arms straight out to the sides. Small backward circles that slowly get bigger.',''],
+['Bodyweight squats','warm','','Feet shoulder-width. Sit your hips back and down, chest up, then stand. Steady pace.',''],
+['Band walk forward','warm','mini','Small band just above your knees, slight squat. Walk forward 8 yards with feet hip-width apart, keeping tension on the band.','No band.'],
+['Band walk lateral','warm','mini','Small band just above your knees, slight squat. Step sideways for 8 yards, keeping tension on the band the whole way.','No band.'],
+
+['Single-leg glute bridge','legs','','Lie on your back, one knee bent and the other leg straight. Push through the planted heel to lift your hips, then lower. Switch legs halfway.','Both feet down.'],
+['Bulgarian split squat','legs','chair','Back foot resting on a bench or chair behind you, front foot forward. Lower your back knee toward the floor, then stand. Switch legs halfway.','Go less deep.'],
+['Step-back lunge','legs','chair','Hold the chair. Step one foot back, bend both knees, then push back up. Alternate legs.','Shorter step.'],
+['Standing calf raises','legs','db','Stand tall with a dumbbell in each hand. Rise up onto your toes, pause, then lower slowly.','No weight.'],
+['Wall sit','legs','','Back flat on the wall. Slide down until your knees bend, then hold.','Stay higher up the wall.'],
+['Goblet squat','legs','db','Hold one dumbbell at your chest and squat down, elbows inside your knees.','Lighter weight.'],
+['Dumbbell Romanian deadlift','legs','db','Weights in front of your thighs, soft knees. Push your hips back and slide the weights down your legs with a flat back, then stand.','Lighter weight, smaller range.'],
+['Banded side steps','legs','mini','Band just above your knees, slight squat. Take 4 steps sideways, then 4 back.','Lighter band.'],
+['Step-ups','legs','stairs','Step up onto the bottom stair, stand tall, step down. Switch your lead leg halfway.','Hold the railing.'],
+
+['Push-up','push','','Hands under your shoulders, body straight from head to heels. Lower your chest to the floor, then press up.','On your knees.'],
+['Dumbbell floor press','push','db','Lie on your back, weights over your chest. Lower until your elbows touch the floor, then press up.','Lighter weight.'],
+['Seated lateral raises','push','db','Sit tall with a dumbbell in each hand at your sides. Raise your arms out to the sides to shoulder height, then lower slowly.','Lighter weight.'],
+['Dumbbell shoulder press','push','db','Seated or standing, press the weights from your shoulders straight overhead.','Sit down, lighter weight.'],
+
+['Seated lateral raises','push','db','Sit tall with a dumbbell in each hand at your sides. Raise your arms out to shoulder height with a slight bend in the elbows, then lower slowly.','Lighter weight.'],
+['Bicep curls','pull','db','Dumbbells at your sides, palms forward. Curl up to your shoulders with elbows pinned, lower slowly.','Lighter weight.'],
+['Superman hold','pull','','Lie face down. Lift your arms and legs a few inches, hold 2 seconds, lower.','Lift only your arms.'],
+['Band row','pull','band','Sit with legs straight and the band around your feet. Pull the ends to your ribs and squeeze your shoulder blades.','Lighter band.'],
+['Band pull-apart','pull','band','Hold the band at chest height, arms straight. Pull it apart until it touches your chest.','Hands wider apart.'],
+
+['Dead bug','core','','On your back, arms up, knees over hips. Slowly lower the opposite arm and leg, return, switch.','Move only your legs.'],
+['Bird dog','core','','On hands and knees. Reach the opposite arm and leg out long, hold a breath, switch.','Move only your arms.'],
+['Plank','core','','Forearms on the floor, body straight from head to heels. Keep breathing.','On your knees, or hands on the counter.'],
+['Side plank','core','','On one forearm, hips lifted. Switch sides halfway.','Bend your knees.'],
+['Suitcase carry','core','db','Hold one weight at your side and walk tall without leaning. Switch hands halfway.','Lighter weight.'],
+
+['Single-leg stand','balance','chair','Stand on one leg next to the chair, fingertips on it if needed. Switch halfway.','Hold the chair firmly.'],
+
+
+['Cat-cow','stretch','','On hands and knees. Round your back up, then let your belly drop and look up. Move with your breath.',''],
+["Child's pose",'stretch','','Knees wide, sit your hips back toward your heels, arms long in front.','Pillow under your hips.'],
+['Hip flexor stretch','stretch','','Half-kneel, front foot flat. Shift your hips gently forward. Switch halfway.','Pad under your knee.'],
+['Hamstring stretch','stretch','','On your back, lift one leg and hold behind the thigh. Switch halfway.','Use a towel around your foot.'],
+['Calf stretch','stretch','','Hands on the wall, one foot back with the heel down. Switch halfway.',''],
+['Neck and shoulder release','stretch','','Tilt your ear toward your shoulder and hold, then switch. Finish with shoulder rolls.',''],
+['Knee hugs','stretch','','On your back, hug both knees to your chest and gently rock.',''],
+['Standing quad stretch','stretch','chair','Hold the chair, pull one heel toward your seat. Switch halfway.','Loop a towel around your ankle.'],
+
+['Mini-band glute bridge','legs','mini','Small band just above your knees. Lie on your back, knees bent, push your knees out against the band and lift your hips.','No band.'],
+['Mini-band kickback','balance','mini chair','Small band around your ankles, hands on the chair. Kick one leg straight back, then return. Switch halfway.','No band.'],
+['Bench hip thrust','legs','bench','Upper back against the side of the bench, feet flat. Drive your hips up until your body is flat, squeeze, lower.','Glute bridge on the floor.'],
+['Dumbbell bench press','push','db bench','Lie on the bench, weights over your chest. Lower to chest level, then press up.','Lighter weight.'],
+['Bench-supported dumbbell row','pull','db bench','One knee and hand on the bench, back flat. Pull the weight to your hip, lower. Switch arms halfway.','Lighter weight.'],
+['Band face pull','pull','band','Large band anchored at face height (door anchor or around a post). Pull toward your eyes with elbows high.','Lighter band.'],
+['Band lat pulldown','pull','band','Large band anchored high (top of a door). Kneel and pull the ends down to your chest, squeezing your back.','Lighter band.'],
+['Bike: fast pedal','cardio','bike','Light resistance, pedal fast for the full 40 seconds. Pedal easy during the rest.','Moderate pace instead of fast.'],
+
+['Leg press','legs','gym','Feet shoulder-width on the plate. Lower until knees reach about 90 degrees, then press without locking your knees.','Lighter weight, smaller range.'],
+['Leg curl machine','legs','gym','Pad just above your heels. Curl your heels toward your seat, then lower slowly.','Lighter weight.'],
+['Leg extension machine','legs','gym','Pad on the front of your ankles. Straighten your legs, squeeze, lower slowly.','Lighter weight.'],
+['Cable pull-through','legs','gym','Rope on the low pulley between your legs, facing away. Hinge your hips back, then stand tall and squeeze your glutes.','Lighter weight.'],
+['Machine chest press','push','gym','Handles at chest height. Press forward until your arms are straight, then return slowly.','Lighter weight.'],
+['Machine shoulder press','push','gym','Sit tall, press the handles overhead, lower to shoulder height.','Lighter weight.'],
+['Cable chest fly','push','gym','Cables at shoulder height, step forward. Bring your hands together in front of your chest in a hugging motion.','Lighter weight.'],
+['Cable triceps pushdown','push','gym','Rope or bar on the high pulley. Elbows pinned at your sides, push down until your arms are straight.','Lighter weight.'],
+['Lat pulldown','pull','gym','Hands a bit wider than shoulders. Pull the bar to your upper chest, squeeze your back, return slowly.','Lighter weight.'],
+['Seated cable row','pull','gym','Sit tall, pull the handle to your stomach, squeeze your shoulder blades, return slowly.','Lighter weight.'],
+['Cable face pull','pull','gym','Rope at face height. Pull it toward your eyes with elbows high, squeeze your upper back.','Lighter weight.'],
+['Assisted pull-up machine','pull','gym','Knees on the pad. Pull your chin above the bar, lower slowly.','More assistance weight.'],
+['Treadmill incline walk','cardio','gym','Brisk walk with the incline raised. Lower the incline or speed during the rest.','Flat treadmill, slower pace.'],
+];
+
+/* BRADY'S LIFTS (same format as EX). bwarm = fixed warm-up, done in this order.
+   bstr = lower strength picks. bath = lower athletic picks (none yet). */
+const BEX=[
+['Bike warm-up','bwarm','bike','Easy, steady pedaling with light resistance to get warm.',''],
+['Band walk/in place forward','bwarm','mini','Band above your knees, slight squat. Walk forward (or step in place), keeping tension on the band.',''],
+['Band walk/in place backward','bwarm','mini','Band above your knees, slight squat. Walk backward (or step in place), keeping tension on the band.',''],
+['Band walk/in place lateral side','bwarm','mini','Band above your knees, slight squat. Step out to the side (or step in place), keeping tension on the band. Go both directions.',''],
+['TKE (band)','bwarm','band','Band anchored in front and looped behind your knee. Straighten the knee fully against the band, squeeze your quad, release slowly.',''],
+['Sissy squats','bwarm','','Heels up, knees travel forward. Lean back and lower by bending at the knees, keeping hips and torso in one line. Hold something for balance.',''],
+['Split squat hold','bwarm','','Lower into a split squat and hold at the bottom.',''],
+['Back squat','bstr','gym','Bar on your upper back. Brace, squat to depth, drive up.',''],
+['Front squat','bstr','gym','Bar on the front of your shoulders, elbows high. Stay upright, squat to depth, drive up.',''],
+['Bulgarian split squat','bstr','bench','Back foot on a bench. Lower your back knee toward the floor, drive through the front foot.',''],
+['Step-ups','bstr','bench','Drive through the top foot to stand tall on the box, then control back down.',''],
+['Hip thrust','bstr','bench','Upper back on a bench, bar over your hips. Drive your hips up to full extension, squeeze, lower.',''],
+['Nordic hamstring curl','bstr','','Knees on a pad, ankles anchored. Lower your body forward as slowly as you can, catch yourself, push back up.',''],
+['Slider hamstring curl','bstr','','On your back, heels on sliders, hips up. Pull your heels toward your seat, then slide back out.',''],
+['Single-leg calf raise','bstr','','Stand on one foot on a step edge. Rise all the way up, lower slowly below level.',''],
+['Single-leg extension','bstr','gym','Leg extension machine, one leg at a time. Straighten fully, squeeze your quad, lower slowly.',''],
+['Romanian deadlift','bstr','gym','Bar at your hips, soft knees. Push your hips back and slide the bar down your legs with a flat back, then drive your hips forward to stand.',''],
+['Single-leg RDL','bstr','db','Weight in the opposite hand. Hinge on one leg, back leg reaching behind you, flat back, then stand tall.',''],
+['Cable kickback','bstr','gym','Ankle strap on the low cable. Kick your leg straight back, squeeze your glute, return slowly.',''],
+['Triple broad jump','bath','','Three max-distance broad jumps in a row, swinging your arms. Stick the last landing.',''],
+['Bulgarian split squat jump','bath','bench','Back foot on a bench. Drop into the split squat and explode up off the front foot.',''],
+['Box jump','bath','box','Quarter squat and swing your arms, jump onto the box and land soft in a squat. Step down.',''],
+['Single-leg box jump','bath','box','On one leg, jump forward onto the box and land on the same leg, soft and balanced. Step down.',''],
+['Lateral single-leg box jump','bath','box','Stand side-on to the box on the leg nearest it. Jump sideways onto the box and land on that same leg. Step down.',''],
+['Hang clean','bath','gym','Bar at mid-thigh. Hinge, then extend hips hard, shrug and pull under to catch in a front rack.',''],
+['Dumbbell clean and jerk','bath','db','Clean the dumbbells to your shoulders, dip and drive, then punch them overhead.',''],
+['Lateral med ball throw','bath','','Side-on to a wall. Load your back hip and throw the ball into the wall with a fast hip turn.',''],
+['Kettlebell swing','bath','kb','Hinge, hike the bell back, then snap your hips forward so it floats to chest height. Arms just guide it.',''],
+['Saw plank','bcore','','Forearm plank. Rock your body forward and back from the shoulders, staying tight.',''],
+['Leg hold','bcore','','On your back, lower back pressed down. Hold your straight legs just off the floor.',''],
+['Leg ball pass','bcore','','On your back. Pass the ball from your hands to your feet at the top, lower, and pass it back.',''],
+['Plank','bcore','','Forearms down, body straight from head to heels. Squeeze glutes and abs.',''],
+['Side plank','bcore','','On one forearm, hips up in a straight line. Switch sides.',''],
+['Dragon flag','bcore','bench','Hold the bench behind your head. Lift your body straight up on your shoulders, then lower it as one piece.',''],
+['Hamstring slider glute bridge','bcore','','On your back, heels on sliders, hips up in a bridge. Slide your heels out and pull them back in without letting your hips drop.',''],
+['Decline sit-ups','bcore','bench','On a decline bench, feet hooked. Lower under control and sit all the way up.',''],
+['Glute bridge hold','bcore','','On your back, knees bent. Drive your hips up, squeeze your glutes hard and hold at the top.',''],
+['Reverse dragon flag','bcore','bench','Hold the bench behind your head. Keep your upper back down and lift your straight legs and hips up, then lower slowly.','']
+];
+const BDOSE={'Box jump':'3 × 5','Single-leg box jump':'3 × 5 each side','Lateral single-leg box jump':'3 × 5 each side','Single-leg calf raise':'3 × 10 each side','Romanian deadlift':['8','5','5','8'],'Hip thrust':['8','5','5','8'],'Step-ups':['8 each side','5 each side','5 each side','8 each side'],'Bulgarian split squat':['8 each side','5 each side','5 each side','8 each side'],'Back squat':['8','5','5','8'],'Triple broad jump':'3 × 3','Bulgarian split squat jump':'3 × 5 each side','Hang clean':['5','3','3','5'],'Dumbbell clean and jerk':['5','3','3'],'Lateral med ball throw':'3 × 5 each side',
+'Saw plank':'60 sec','Leg hold':'1 min','Leg ball pass':'10 reps','Plank':'1 min','Side plank':'1 min each side','Dragon flag':'5 reps','Decline sit-ups':'10 reps','Glute bridge hold':'3 × 30 sec','Kettlebell swing':'3 × 10','Hamstring slider glute bridge':'6 reps','Reverse dragon flag':'5 reps','Bike warm-up':'5 min','Band walk/in place forward':'10 steps','Band walk/in place backward':'10 steps','Band walk/in place lateral side':'10 steps each way','TKE (band)':'3 × 5','Sissy squats':'3 × 5','Split squat hold':'30 sec each side'};
+const BSLOT={'Box jump':'jump','Single-leg box jump':'jump','Lateral single-leg box jump':'jump','Kettlebell swing':'olympic','Romanian deadlift':'ham','Single-leg RDL':'ham','Single-leg extension':'quad','Hang clean':'olympic','Dumbbell clean and jerk':'olympic','Triple broad jump':'jump','Bulgarian split squat jump':'jump','Lateral med ball throw':'throw','Back squat':'squat','Front squat':'squat','Bulgarian split squat':'single','Step-ups':'single','Hip thrust':'hip','Nordic hamstring curl':'ham','Slider hamstring curl':'ham','Single-leg calf raise':'calf','Cable kickback':'glute'};
+/* ============== END OF EDIT ME ============== */
+
+const TYPES={strength:'Strength',cardio:'Cardio (low impact)'};
+const BTYPES={lstr:'Lower strength',lath:'Lower athletic',lmix:'Lower mix'};
+const SHORT={strength:'strength',cardio:'cardio',stretch:'stretch',mix:'mixed'};
+const GEAR={db:'Dumbbells',band:'Large bands',mini:'Small bands',bench:'Bench',stairs:'Stairs',bike:'Exercise bike'};
+const WHERE={home:'At home',gym:'At the gym'};
+const FMTS={circuit:'Circuits (timed)',sets:'Sets & reps'};
+const HOLD={'Plank':30,'Side plank':30,'Wall sit':30,'Single-leg stand':30,'Suitcase carry':30};
+const holdSec=e=>HOLD[e.n]||(e.c==='cardio'?60:['stretch','warm'].includes(e.c)?30:0);
+const REPS={'Single-leg glute bridge':'5 reps each side'};
+const repTxt=e=>REPS[e.n]||(/switch|alternate/i.test(e.cue)?'8 reps each side':'8 reps');
+const doseTxt=e=>{const t=holdSec(e);return '3 × '+(t?(t>=60?t/60+' min':t+' sec'):repTxt(e))};
+const TPL={
+ strength:[['legs','push','pull','core'],['legs','pull','push','balance'],['legs','push','pull','core']],
+ cardio:[['cardio','legs','cardio','core'],['cardio','cardio','legs','balance'],['cardio','legs','cardio','core']],
+ stretch:[['stretch','balance','stretch','core'],['stretch','stretch','balance','stretch'],['stretch','core','stretch','balance']],
+ mix:[['legs','push','pull','core'],['cardio','legs','cardio','balance'],['legs','pull','push','core']]
+};
+const ex=EX.map(([n,c,g,cue,easy,v])=>({n,c,g,cue,easy:easy||'',v:v||''}));
+const bex=BEX.map(([n,c,g,cue,easy,v])=>({n,c,g,cue,easy:easy||'',v:v||''}));
+/* A dose is either 'N × reps' (same every set), one item like '5 min', or a list with one entry per set, e.g. ['8','6','4'] */
+const SAME_AS={'Front squat':'Back squat'};
+const setsOf=e=>{const v=BDOSE[SAME_AS[e.n]||e.n]||(/Bulgarian|Step-ups|Single-leg/.test(e.n)?'3 × 8 each side':'3 × 8');if(Array.isArray(v))return v.map(String);const m=String(v).match(/^(\d+) × (.*)$/);return m?Array(+m[1]).fill(m[2]):[String(v)]};
+const bdose=e=>{const a=setsOf(e);return a.length<2?a[0]:a.every(x=>x===a[0])?a.length+' × '+a[0]:a.join(' / ')};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const vid=e=>e.v||'https://www.youtube.com/results?search_query='+encodeURIComponent(e.n+' exercise beginner proper form');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+
+let state={who:null,where:'home',dur:30,type:'strength',fmt:'circuit',gear:['bike'],plan:null};
+let prefs=ls.get('hw-prefs',{});
+
+function week(k){
+  const cut=new Date();cut.setHours(0,0,0,0);cut.setDate(cut.getDate()-6);
+  const l=ls.get('hw-log',[]).filter(x=>{const [y,m,d]=x.date.split('-').map(Number);return x.who===k&&new Date(y,m-1,d)>=cut});
+  return {n:l.length,m:l.reduce((a,x)=>a+x.min,0)};
+}
+function pick(cat,used,only){
+  const gym=state.where==='gym',ok=g=>!g||g==='chair'||gym||(g!=='gym'&&state.gear.includes(g));
+  let pool=ex.filter(e=>e.c===cat&&!NOPICK.includes(e.n)&&e.g.split(' ').every(ok));
+  if(only&&pool.some(only))pool=pool.filter(only);
+  if(!pool.length)pool=ex.filter(e=>e.c==='legs'&&e.g.split(' ').every(ok));
+  if(gym&&!['warm','stretch','balance'].includes(cat)){const gp=pool.filter(e=>e.g.split(' ').some(x=>['gym','db','bike','bench'].includes(x)));if(gp.some(e=>!used.has(e.n)))pool=gp}
+  const fresh=pool.filter(e=>!used.has(e.n));
+  const list=fresh.length?fresh:pool;
+  const e=list[Math.floor(Math.random()*list.length)];used.add(e.n);return e;
+}
+function build(){
+  if(state.who==='brady'){buildBrady();return}
+  const D=state.dur,str=state.type==='cardio',M=D-(str?10:5),R=M/5,B=M<=15?1:M<=30?2:3,used=new Set();
+  const warm=[],byName=n=>ex.find(e=>e.n===n);let left=300;
+  if(state.where==='gym'||state.gear.includes('bike')){warm.push(byName('Bike warm-up'));left-=180}
+  const sides=left>120?['lower','upper','lower','upper','lower']:['upper','lower'];
+  sides.forEach(sd=>{const e=pick('warm',used,sd==='upper'?isUp:x=>!isUp(x));warm.push(e);if(e.n==='Arm circles forward')warm.push(byName('Arm circles backward'))});
+  const blocks=[],sets=[];
+  if(state.fmt==='sets'){const cats=TPL[state.type].flat(),n=Math.max(1,Math.round(M/6.75));for(let i=0;i<n;i++)sets.push([pick(cats[(2*i)%cats.length],used),pick(cats[(2*i+1)%cats.length],used)])}
+  else for(let i=0;i<B;i++)blocks.push({rounds:Math.floor(R/B)+(i<R%B?1:0),list:TPL[state.type][i].map(c=>pick(c,used))});
+  const cool=str?[0,1,2,3,4].map(()=>pick('stretch',used)):[];
+  state.plan={dur:D,main:M,type:state.type,fmt:state.fmt,who:state.who,where:state.where,warm,blocks,sets,cool};
+}
+function buildBrady(){
+  const t=state.type,used=new Set();
+  const take=sl=>{const pool=bex.filter(e=>BSLOT[e.n]===sl&&!used.has(e.n));const e=pool[Math.floor(Math.random()*pool.length)];if(e)used.add(e.n);return e};
+  const ath=(t==='lath'?['olympic','jump','jump','throw']:t==='lmix'?['olympic','jump','throw']:[]).map(take).filter(Boolean);
+  const lift=(t==='lstr'?['squat','single','quad','hip','ham','calf','glute']:t==='lmix'?['squat','single','ham']:[]).map(take).filter(Boolean);
+  state.plan={brady:1,who:'brady',type:t,dur:0,warm:bex.filter(e=>e.c==='bwarm'),ath,lift,core:bex.filter(e=>e.c==='bcore'),blocks:[],sets:[],cool:[]};
+}
+function savePrefs(){if(state.who){prefs[state.who]={where:state.where,fmt:state.fmt,type:state.type,gear:state.gear,dur:state.dur};ls.set('hw-prefs',prefs)}}
+
+function renderWho(){
+  $('who').innerHTML=Object.entries(PEOPLE).map(([k,p])=>{const w=week(k);
+    return `<button data-who="${k}" aria-pressed="${state.who===k}"><b>${esc(p.name)}</b><span>${w.n?`${w.n} workout${w.n>1?'s':''} · ${w.m} min this week`:'No workouts yet this week'}</span></button>`}).join('');
+}
+function renderControls(){
+  $('where').innerHTML=Object.entries(WHERE).map(([k,l])=>`<button data-k="${k}" aria-pressed="${state.where===k}">${l}</button>`).join('');
+  $('gearbox').hidden=state.where==='gym';$('gymnote').hidden=state.where!=='gym';
+  $('dur').value=state.dur;$('mins').textContent=state.dur;
+  $('fmts').innerHTML=Object.entries(FMTS).map(([k,l])=>`<button data-k="${k}" aria-pressed="${state.fmt===k}">${l}</button>`).join('');
+  const B=state.who==='brady';$('pctl').hidden=$('pctl2').hidden=B;
+  $('types').innerHTML=Object.entries(B?BTYPES:TYPES).map(([k,l])=>`<button data-k="${k}" aria-pressed="${state.type===k}">${l}</button>`).join('');
+  $('gear').innerHTML=Object.entries(GEAR).map(([k,l])=>`<button data-k="${k}" aria-pressed="${state.gear.includes(k)}">${l}</button>`).join('');
+}
+const exRow=(e,dose='')=>`<div class="ex"><b>${esc(e.n)}</b>${SHOW_VIDEOS?`<a href="${esc(vid(e))}" target="_blank" rel="noopener">Watch how ↗</a>`:''}<p>${dose?`<strong class="dose">${dose}</strong> · `:''}${esc(e.cue)}</p></div>`;
+function renderPlan(){
+  const el=$('plan'),p=state.plan;
+  if(!state.who||!p){el.innerHTML='<p class="hint">Tap who\'s working out above to get a workout.</p>';return;}
+  if(p.brady){
+    el.innerHTML=`<h2>Brady's ${BTYPES[p.type].toLowerCase()} lift</h2>
+    <p class="sub">Warm-up${p.ath.length?`, ${p.ath.length} athletic`:''}${p.lift.length?`, ${p.lift.length} strength`:''}, then core. No timer: tap Done after each set.</p>
+    <div class="acts"><button class="btn go" id="start">Start lift</button><button class="btn ghost" id="shuffle">New mix</button></div>
+    <div class="blk"><h3>Warm-up</h3><div class="meta">Same every lift, in this order</div>${p.warm.map(e=>exRow(e,BDOSE[e.n])).join('')}</div>
+    ${p.ath.length?`<div class="blk"><h3>Athletic</h3><div class="meta">${p.ath.length} exercises · full intent, full rest</div>${p.ath.map(e=>exRow(e,bdose(e))).join('')}</div>`:''}
+    ${p.lift.length?`<div class="blk"><h3>Strength</h3><div class="meta">${p.lift.length} lifts · 3 sets each</div>${p.lift.map(e=>exRow(e,bdose(e))).join('')}</div>`:''}
+    <div class="blk"><h3>Core</h3><div class="meta">Every lift · go straight through</div>${(p.core||[]).map(e=>exRow(e,bdose(e))).join('')}</div>`;
+    return;
+  }
+  const name=PEOPLE[state.who].name,L='ABC';
+  const S=p.fmt==='sets',M=p.main??p.dur-10,C=p.cool.length>0;
+  const segs=[['Warm-up',5,1],...(S?[['Sets',M,0]]:p.blocks.map((b,i)=>['Circuit '+L[i],b.rounds*5,0])),...(C?[['Stretch',5,1]]:[])];
+  el.innerHTML=`<h2>${esc(name)}'s ${p.dur}-minute ${SHORT[p.type]} workout${p.where==='gym'?' at the gym':''}</h2>
+  <p class="sub">${S?`Warm up, ${p.sets.length} superset${p.sets.length>1?'s':''} (${p.sets.length*2} exercises, 3 sets each)${C?', stretch':''}. Tap Done after each set; the timer runs your rests.`:`Warm up, ${p.blocks.length} circuit${p.blocks.length>1?'s':''}${C?', stretch':''}. The timer tells you when to switch.`}</p>
+  <div class="bar">${segs.map(([l,m,c])=>`<i class="${c?'calm':''}" style="flex:${m}">${l==='Warm-up'?'Warm':l} ${m}m</i>`).join('')}</div>
+  <div class="acts"><button class="btn go" id="start">Start workout</button><button class="btn ghost" id="shuffle">New mix</button></div>
+  <div class="blk"><h3>Warm-up</h3><div class="meta">5 min · keep moving</div>${p.warm.map(e=>exRow(e,wdose(e))).join('')}</div>
+  ${S?p.sets.map((pr,i)=>`<div class="blk"><h3>Superset ${i+1}</h3><div class="meta">Do 1 set of each back-to-back, rest 1 min, repeat 3 times</div>${pr.map((e,j)=>exRow(e,(j?'B':'A')+' · '+doseTxt(e))).join('')}</div>`).join(''):''}
+  ${p.blocks.map((b,i)=>`<div class="blk"><h3>Circuit ${L[i]}</h3><div class="meta">${b.rounds*5} min · ${b.rounds} round${b.rounds>1?'s':''} · 40 sec on, 20 sec rest · 1 min break after each round</div>${b.list.map(e=>exRow(e)).join('')}</div>`).join('')}
+  ${C?`<div class="blk"><h3>Stretch</h3><div class="meta">5 min · hold each stretch 1 minute, breathe slowly</div>${p.cool.map(e=>exRow(e)).join('')}</div>`:''}
+  <p class="fine">Go at your own pace and stop if anything hurts. If you're new to exercise or have a health condition, check with your doctor first. Your workouts and ratings are shared with Brady so he can coach you.</p>`;
+}
+function renderAll(){renderWho();renderControls();renderPlan()}
+
+function setWho(k){
+  state.who=k;const pr=prefs[k]||PEOPLE[k];
+  state.where=pr.where||'home';state.fmt=pr.fmt||'circuit';state.type=k==='brady'?(BTYPES[pr.type]?pr.type:'lstr'):(TYPES[pr.type]?pr.type:'strength');state.gear=[...pr.gear];if(pr.dur)state.dur=pr.dur;
+  build();renderAll();
+  $('build').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+function changed(){build();savePrefs();renderControls();renderPlan()}
+
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setWho(b.dataset.who)});
+$('dur').addEventListener('input',e=>{state.dur=+e.target.value;$('mins').textContent=state.dur;if(state.who){build();renderPlan()}});
+$('dur').addEventListener('change',()=>savePrefs());
+$('where').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.where=b.dataset.k;if(state.who)changed();else renderControls()});
+$('fmts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.fmt=b.dataset.k;if(state.who)changed();else renderControls()});
+$('types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.type=b.dataset.k;if(state.who)changed();else renderControls()});
+$('gear').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;state.gear=state.gear.includes(k)?state.gear.filter(x=>x!==k):[...state.gear,k];if(state.who)changed();else renderControls()});
+$('plan').addEventListener('click',e=>{if(e.target.id==='shuffle'){build();renderPlan()}if(e.target.id==='start')startPlayer()});
+
+/* ---------- sending to Brady ---------- */
+let mq=ls.get('hw-queue',[]),flushing=false;
+function send(o){mq.push({...o,at:new Date().toISOString()});ls.set('hw-queue',mq);flush()}
+async function flush(){
+  if(!SHEET_URL||flushing||!mq.length)return;
+  flushing=true;const batch=mq.slice();
+  try{await fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(batch)});mq.splice(0,batch.length);ls.set('hw-queue',mq)}catch(e){}
+  flushing=false;
+}
+addEventListener('online',flush);
+
+/* ---------- guided player ---------- */
+const weighted=e=>e.c==='bath'?/clean|Hack|med ball|Kettlebell/i.test(e.n):e.c==='bstr'?!/Nordic|Slider/.test(e.n):e.c!=='cardio'&&e.g.split(' ').some(x=>x==='db'||x==='gym');
+let lastW=ls.get('hw-weights',{});
+const WSEC={'Bike warm-up':180,'Arm circles forward':30,'Arm circles backward':30};
+const DIST={'Band walk forward':'8 yards','Band walk lateral':'8 yards'};
+const wsec=e=>WSEC[e.n]||60,wdose=e=>DIST[e.n]||durTxt(wsec(e)),durTxt=t=>t>=60?t/60+' min':t+' sec';
+const NOPICK=['Bike warm-up','Arm circles backward'];
+const UPPER_WU=['Arm circles forward'],isUp=e=>UPPER_WU.includes(e.n);
+const scale=(k,v)=>`<div class="row">${[1,2,3,4,5].map(n=>`<button class="n" data-${k}="${n}" aria-pressed="${v===n}" aria-label="${n} out of 5">${n}</button>`).join('')}</div><div class="scale"><span>1 = easy</span><span>5 = very hard</span></div>`;
+let P={s:[],i:0,left:0,t:null,paused:false,done:true,fb:{},overall:0},ac=null,lock=null;
+function steps(p){
+  const s=[];
+  p.warm.forEach(e=>s.push(DIST[e.n]?{k:'Warm-up · '+DIST[e.n],e,t:60,reps:1,dist:DIST[e.n].replace('yards','yd')}:{k:'Warm-up',e,t:wsec(e)}));
+  const setStep=(e,n,tag)=>{const h=holdSec(e);return h?{k:`${tag} · set ${n} of 3 · ${h>=60?h/60+' min':h+' sec'}`,e,t:h}:{k:`${tag} · set ${n} of 3 · ${repTxt(e)}`,e,t:30,reps:1}};
+  if(p.fmt==='sets')p.sets.forEach(([a,b],i)=>{const lab='Superset '+(i+1);for(let n=1;n<=3;n++){
+    s.push(setStep(a,n,lab+'A'));
+    s.push(n<3?{rest:1,sw:1,t:15,same:b,nset:n}:{rest:1,sw:1,t:30,prev:a,label:lab});
+    s.push(setStep(b,n,lab+'B'));
+    s.push(n<3?{rest:1,t:60,same:a,nset:n+1}:{rest:1,t:60,prev:b,label:lab})}});
+  else p.blocks.forEach((b,bi)=>{const sec='Circuit '+'ABC'[bi];for(let r=0;r<b.rounds;r++){b.list.forEach(e=>{s.push({k:`${sec} · round ${r+1} of ${b.rounds}`,e,t:40});s.push({rest:1,t:20,prev:e,label:`${sec} · round ${r+1}`})});s[s.length-1].t+=60;s[s.length-1].brk=1}});
+  p.cool.forEach(e=>s.push({k:'Stretch',e,t:60}));
+  return s;
+}
+function bradySteps(p){
+  const s=[],big=d=>{const n=(d.match(/\d+/)||[''])[0];return /sec/.test(d)?n+'s':/min/.test(d)?n+' min':n};
+  const lab=x=>/^\d+$/.test(x)?x+' reps':/^\d+ each side$/.test(x)?x.replace(' each',' reps each'):x;
+  const one=(e,tag,rate)=>{const a=setsOf(e);
+    if(a.length>1)a.forEach((x,n)=>s.push({k:`${tag} · set ${n+1} of ${a.length} · ${lab(x)}`,e,t:30,reps:1,big:big(x)}));
+    else s.push({k:`${tag} · ${lab(a[0])}`,e,t:60,reps:1,big:big(a[0])});
+    if(rate)s.push({rest:1,t:0,untimed:1,prev:e,label:tag});};
+  p.warm.forEach(e=>one(e,'Warm-up'));p.ath.forEach(e=>one(e,'Athletic',1));p.lift.forEach(e=>one(e,'Strength',1));(p.core||[]).forEach(e=>one(e,'Core'));
+  return s;
+}
+function beep(f,d){try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const fmt=s=>s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s);
+const who=()=>PEOPLE[P.who].name;
+function nextEx(i){for(let j=i+1;j<P.s.length;j++)if(P.s[j].e)return P.s[j];return null}
+const secsDone=()=>P.s.slice(0,P.i).reduce((a,x)=>a+x.t,0)+((P.s[P.i]?.t||0)-P.left);
+function drawFb(){
+  P.fbStep=P.i;const st=P.s[P.i],el=$('pfb');
+  if(P.finished){el.innerHTML=scale('o',P.overall)+`<textarea id="pnote" placeholder="${P.brady?'Notes (optional)':'Anything to tell Brady? (optional)'}" aria-label="Note for Brady"></textarea>`;return}
+  if(!st||!st.rest||!st.prev){el.innerHTML='';return}
+  const f=P.fb[P.i]||(P.fb[P.i]={}),e=st.prev;
+  if(weighted(e)&&f.w===undefined)f.w=lastW[P.who+'|'+e.n]||'';
+  el.innerHTML=scale('r',f.r)+(weighted(e)?`<label class="wt">Weight used <input id="pw" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(f.w)}"> lbs${e.g.includes('db')?' each':''}</label>`:'');
+}
+function draw(){
+  const st=P.s[P.i],d=secsDone(),nx=nextEx(P.i);
+  $('player').classList.toggle('rest',!!st.rest);
+  $('pbar').style.width=(P.brady?P.i/P.s.length:d/P.total)*100+'%';
+  $('pstep').textContent=P.brady?`Step ${P.i+1} of ${P.s.length}`:(P.s.some(x=>x.reps)?'About ':'')+fmt(Math.max(0,P.total-d))+' left';
+  $('pname').classList.toggle('q',!!st.rest);
+  if(st.rest){
+    $('pkind').textContent=st.untimed?'Log it':st.brk?'Round break':st.sw?'Switch exercises':'Rest';
+    $('pname').textContent=st.prev?'How hard was '+st.prev.n+'?':st.same.n;
+    $('pcue').textContent='';
+    $('pnext').textContent=st.same?`Up next: set ${st.nset} of 3`:nx?'Up next: '+nx.e.n:'';
+    $('pvid').hidden=!nx||!SHOW_VIDEOS;if(nx){$('pvid').href=vid(nx.e);$('pvid').textContent='Watch next ↗'}
+  }else{
+    $('pkind').textContent=st.k;$('pname').textContent=st.e.n;
+    $('pcue').textContent=st.e.cue;
+    $('pvid').hidden=!SHOW_VIDEOS;$('pvid').href=vid(st.e);$('pvid').textContent='Watch how ↗';
+    $('pnext').textContent=nx&&!P.s[P.i+1]?.rest?'Next: '+nx.e.n:'';
+  }
+  $('pclock').hidden=!!st.untimed;$('pclock').textContent=st.reps?(st.big||st.dist||'8'):fmt(P.left);
+  $('ppause').textContent=st.untimed?'Next':st.reps?'Done ✓':P.paused?'Resume':'Pause';
+  if(P.fbStep!==P.i)drawFb();
+}
+function leaveStep(){
+  const st=P.s[P.i],f=P.fb[P.i];
+  if(st?.rest&&st.prev&&f&&(f.r||f.w)&&!f.sent){f.sent=1;const w=parseFloat(f.w);if(w>0){lastW[P.who+'|'+st.prev.n]=w;ls.set('hw-weights',lastW)}send({kind:'rate',id:P.id,who:who(),exercise:st.prev.n,section:st.label,difficulty:f.r||'',weight:w>0?w:''})}
+}
+function go(d){
+  leaveStep();P.i+=d;if(P.i<0)P.i=0;
+  if(P.i>=P.s.length){finish();return}
+  P.left=P.s[P.i].t;draw();
+}
+function tick(){
+  if(P.paused||P.done||P.s[P.i].reps||P.s[P.i].untimed)return;
+  P.left--;
+  if(P.left>0&&P.left<=3)beep(660,.12);
+  if(P.left<=0){beep(880,.3);go(1);return}
+  draw();
+}
+async function startPlayer(){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch(e){}
+  try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
+  const p=state.plan;
+  P={brady:!!p.brady,start:Date.now(),s:p.brady?bradySteps(p):steps(p),i:0,left:0,t:null,paused:false,done:false,finished:false,endSent:false,fb:{},fbStep:-1,overall:0,who:p.who,dur:p.dur,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+  P.total=P.s.reduce((a,x)=>a+x.t,0);P.left=P.s[0].t;
+  if(p.brady)send({kind:'start',id:P.id,who:who(),dur:'',type:BTYPES[p.type],gear:'Gym',exercises:[['Athletic',p.ath],['Strength',p.lift],['Core',p.core||[]]].filter(x=>x[1].length).map(([t,l])=>t+': '+l.map(e=>e.n+' '+bdose(e)).join(', ')).join(' | ')});
+  else send({kind:'start',id:P.id,who:who(),dur:p.dur,type:TYPES[p.type]+(p.fmt==='sets'?' · supersets':' · circuits'),gear:p.where==='gym'?'Gym':(state.gear.map(g=>GEAR[g]).join(', ')||'None'),
+    exercises:p.fmt==='sets'?p.sets.map((pr,i)=>'Superset '+(i+1)+': '+pr.map(e=>e.n+' '+doseTxt(e)).join(', ')).join(' | '):p.blocks.map((b,i)=>'Circuit '+'ABC'[i]+': '+b.list.map(e=>e.n).join(', ')).join(' | ')});
+  $('pend').textContent='End';$('pback').hidden=$('pskip').hidden=false;$('player').classList.add('on');document.body.style.overflow='hidden';draw();
+  P.t=setInterval(tick,1000);
+}
+function sendEnd(status){
+  if(P.endSent)return;P.endSent=true;const n=$('pnote');
+  send({kind:'end',id:P.id,who:who(),status,minutes:P.brady?Math.round((Date.now()-P.start)/60000):Math.round(Math.min(secsDone(),P.total)/60),overall:P.overall||'',note:P.finished&&n?n.value.trim().slice(0,1000):''});
+}
+function closePlayer(){
+  clearInterval(P.t);
+  if(!P.done){leaveStep();sendEnd('Ended early')}else if(P.finished)sendEnd('Finished');
+  P.done=true;P.finished=false;
+  $('player').classList.remove('on');document.body.style.overflow='';try{lock?.release()}catch(e){}lock=null;
+}
+function finish(){
+  clearInterval(P.t);P.done=true;P.finished=true;P.i=P.s.length;P.left=0;
+  const log=ls.get('hw-log',[]);log.push({who:P.who,date:today(),min:P.brady?Math.round((Date.now()-P.start)/60000):P.dur});ls.set('hw-log',log);
+  $('player').classList.remove('rest');$('pname').classList.remove('q');$('pbar').style.width='100%';$('pstep').textContent='Finished';
+  $('pkind').textContent='Nice work! How hard was it overall?';$('pname').textContent=P.brady?'Lift done':`${P.dur} minutes done, ${who()}`;
+  $('pclock').hidden=true;$('pvid').hidden=true;$('pcue').textContent='';$('pnext').textContent=P.brady?'Saved to your coach view.':'Your answers go to Brady.';
+  drawFb();$('pback').hidden=$('pskip').hidden=true;$('ppause').textContent=P.brady?'Save':'Send to Brady';$('pend').textContent='Close';beep(990,.4);renderWho();
+}
+$('pend').addEventListener('click',closePlayer);
+$('pback').addEventListener('click',()=>{if(!P.done)go(-1)});
+$('pskip').addEventListener('click',()=>{if(!P.done)go(1)});
+$('ppause').addEventListener('click',()=>{if(P.finished){closePlayer();return}if(P.done)return;if(P.s[P.i].reps||P.s[P.i].untimed){beep(880,.2);go(1);return}P.paused=!P.paused;draw()});
+$('pfb').addEventListener('input',e=>{if(e.target.id!=='pw'||P.done)return;(P.fb[P.i]||(P.fb[P.i]={})).w=e.target.value});
+$('pfb').addEventListener('focusin',e=>{if(e.target.id==='pw'&&!P.paused&&!P.done){P.paused=P.autoP=true;draw()}});
+$('pfb').addEventListener('focusout',e=>{if(e.target.id==='pw'&&P.autoP){P.paused=P.autoP=false;draw()}});
+$('pfb').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const box=$('pfb');
+  if(b.dataset.o){P.overall=+b.dataset.o;box.querySelectorAll('[data-o]').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(P.done)return;
+  const f=P.fb[P.i]||(P.fb[P.i]={});
+  if(b.dataset.r){f.r=+b.dataset.r;box.querySelectorAll('[data-r]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+});
+
+/* ---------- start ---------- */
+function start(d){
+  if(d&&d.dur)state=Object.assign(state,d);
+  renderAll();flush();
+}
+window.claude?.hot?.snapshot(()=>state);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
