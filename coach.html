@@ -113,6 +113,15 @@ small,.mut{color:var(--mut)}
 .hist summary{cursor:pointer;color:var(--hot2);font-weight:600;font-size:14px;min-height:32px;display:flex;align-items:center}
 .hr{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-top:1px solid var(--line)}
 .hr b{font-size:15px}
+.hist .hw{margin:6px 0 0}
+.hist .hw>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:10px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:700}
+.hist .hwo{margin:0 0 0 10px}
+.hist .hwo>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px;border-top:1px solid var(--line);color:var(--ink);font-size:14px;font-weight:600}
+.hist .hw>summary::-webkit-details-marker,.hist .hwo>summary::-webkit-details-marker{display:none}
+.hist .hw>summary small,.hist .hwo>summary small{margin-left:auto;font-weight:500}
+.hist .hw>summary::after,.hist .hwo>summary::after{content:'▾';color:var(--mut)}
+.hist .hw[open]>summary::after,.hist .hwo[open]>summary::after{content:'▴'}
+.hist .hwo .hr{margin-left:10px}
 </style>
 <div id="lib" hidden></div>
 </main>
@@ -259,7 +268,9 @@ function renderLibrary(){
   const dOnly=s=>{const x=new Date(s);return isNaN(x)?'':x.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
   const hist=e=>{const rs=F.filter(f=>names.includes(f.Who)&&f.Exercise===e.n&&has(f)).sort((a,b)=>new Date(b.Time)-new Date(a.Time));
     if(!rs.length)return '<p class="mut" style="font-size:13px;margin-top:6px">Nothing logged yet</p>';
-    return `<details class="hist"><summary>Log (${rs.length}) ▾</summary>${rs.map(f=>`<div class="hr"><span>${esc(dOnly(f.Time))}${names.length>1?` · ${esc(f.Who)}`:''} ${tagOf(f)}</span><span>${cell(f)}</span></div>`).join('')}</details>`};
+    const byWk=new Map();rs.forEach(f=>{const k=wkStart(f.Time);if(!byWk.has(k))byWk.set(k,new Map());const m=byWk.get(k),id=f['Workout ID']||f.Time;if(!m.has(id))m.set(id,[]);m.get(id).push(f)});
+    const cw=wkStart(new Date()),pl=(n,w)=>n+' '+w+(n===1?'':'s');
+    return `<details class="hist"><summary>Log (${rs.length}) ▾</summary>${[...byWk].map(([wk,m])=>`<details class="hw"${wk===cw?' open':''}><summary>Week of ${esc(wkLabel(wk))}<small>${pl(m.size,'workout')}</small></summary>${[...m].map(([id,fs])=>{const w=W.find(x=>x['Workout ID']===id);return `<details class="hwo"><summary>${esc(dOnly(w?w.Started:fs[0].Time))}${names.length>1?` · ${esc(fs[0].Who)}`:''}<small>${pl(fs.length,'entry').replace('entrys','entries')}</small></summary>${fs.slice().sort((a,b)=>String(a.Section).localeCompare(String(b.Section),undefined,{numeric:true})).map(f=>`<div class="hr"><span>${tagOf(f)||'<small>Rating</small>'}</span><span>${cell(f)}</span></div>`).join('')}</details>`}).join('')}</details>`).join('')}</details>`};
   const ql=q.trim().toLowerCase();
   const shown=pool.filter(e=>!ql||(e.n+' '+e.cue+' '+KEYS.muscle(e)+' '+KEYS.gear(e).join(' ')).toLowerCase().includes(ql));
   const groups={};shown.forEach(e=>KEYS[grp](e).forEach(k=>(groups[k]=groups[k]||[]).push(e)));
