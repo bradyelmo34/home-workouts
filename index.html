@@ -62,7 +62,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--hot)}
 <h2>Build today's workout</h2>
 <div id="pctl"><div class="lbl">Where are you working out?</div>
 <div class="chips" id="where"></div>
-<p class="lbl" id="gymnote" hidden>Uses gym machines, cables, dumbbells and cardio machines.</p>
+<p class="lbl" id="gymnote" hidden>Uses any of the equipment: dumbbells, bands, bench, stairs and the bike.</p>
 <div class="lbl">How long?</div>
 <div class="len"><output id="mins">30</output><span>minutes</span></div>
 <input type="range" id="dur" min="20" max="60" step="5" value="30" aria-label="Workout length in minutes">
@@ -235,20 +235,6 @@ const EX=[
 ['Bench-supported dumbbell row','pull','db bench','One knee and hand on the bench, back flat. Pull the weight to your hip, lower. Switch arms halfway.','Lighter weight.'],
 ['Band face pull','pull','band','Large band anchored at face height (door anchor or around a post). Pull toward your eyes with elbows high.','Lighter band.'],
 ['Bike: fast pedal','cardio','bike','Light resistance, pedal fast for the full 40 seconds. Pedal easy during the rest.','Moderate pace instead of fast.'],
-
-['Leg press','legs','gym','Feet shoulder-width on the plate. Lower until knees reach about 90 degrees, then press without locking your knees.','Lighter weight, smaller range.'],
-['Leg curl machine','legs','gym','Pad just above your heels. Curl your heels toward your seat, then lower slowly.','Lighter weight.'],
-['Leg extension machine','legs','gym','Pad on the front of your ankles. Straighten your legs, squeeze, lower slowly.','Lighter weight.'],
-['Cable pull-through','legs','gym','Rope on the low pulley between your legs, facing away. Hinge your hips back, then stand tall and squeeze your glutes.','Lighter weight.'],
-['Machine chest press','push','gym','Handles at chest height. Press forward until your arms are straight, then return slowly.','Lighter weight.'],
-['Machine shoulder press','push','gym','Sit tall, press the handles overhead, lower to shoulder height.','Lighter weight.'],
-['Cable chest fly','push','gym','Cables at shoulder height, step forward. Bring your hands together in front of your chest in a hugging motion.','Lighter weight.'],
-['Cable triceps pushdown','push','gym','Rope or bar on the high pulley. Elbows pinned at your sides, push down until your arms are straight.','Lighter weight.'],
-['Lat pulldown','pull','gym','Hands a bit wider than shoulders. Pull the bar to your upper chest, squeeze your back, return slowly.','Lighter weight.'],
-['Seated cable row','pull','gym','Sit tall, pull the handle to your stomach, squeeze your shoulder blades, return slowly.','Lighter weight.'],
-['Cable face pull','pull','gym','Rope at face height. Pull it toward your eyes with elbows high, squeeze your upper back.','Lighter weight.'],
-['Assisted pull-up machine','pull','gym','Knees on the pad. Pull your chin above the bar, lower slowly.','More assistance weight.'],
-['Treadmill incline walk','cardio','gym','Brisk walk with the incline raised. Lower the incline or speed during the rest.','Flat treadmill, slower pace.'],
 ];
 
 /* BRADY'S LIFTS (same format as EX). bwarm = fixed warm-up, done in this order.
