@@ -193,19 +193,18 @@ const EX=[
 
 ['Single-leg glute bridge','legs','','Lie on your back, one knee bent and the other leg straight. Push through the planted heel to lift your hips, then lower. Switch legs halfway.','Both feet down.'],
 ['Bulgarian split squat','legs','chair','Back foot resting on a bench or chair behind you, front foot forward. Lower your back knee toward the floor, then stand. Switch legs halfway.','Go less deep.'],
-['Step-back lunge','legs','chair','Hold the chair. Step one foot back, bend both knees, then push back up. Alternate legs.','Shorter step.'],
-['Standing calf raises','legs','db','Stand tall with a dumbbell in each hand. Rise up onto your toes, pause, then lower slowly.','No weight.'],
+['Reverse lunge','legs','chair','Hold the chair. Step one foot back, bend both knees, then push back up. Alternate legs.','Shorter step.'],
+['Elevated calf raises','legs','db','Balls of your feet on the edge of a step, heels hanging off, a dumbbell in each hand. Rise up onto your toes, pause, then lower your heels below the step.','No weight.'],
 ['Wall sit','legs','','Back flat on the wall. Slide down until your knees bend, then hold.','Stay higher up the wall.'],
 ['Goblet squat','legs','db','Hold one dumbbell at your chest and squat down, elbows inside your knees.','Lighter weight.'],
 ['Dumbbell Romanian deadlift','legs','db','Weights in front of your thighs, soft knees. Push your hips back and slide the weights down your legs with a flat back, then stand.','Lighter weight, smaller range.'],
 ['Step-ups','legs','stairs','Step up onto the bottom stair, stand tall, step down. Switch your lead leg halfway.','Hold the railing.'],
 
 ['Push-up','push','','Hands under your shoulders, body straight from head to heels. Lower your chest to the floor, then press up.','On your knees.'],
-['Dumbbell floor press','push','db','Lie on your back, weights over your chest. Lower until your elbows touch the floor, then press up.','Lighter weight.'],
 ['Seated lateral raises','push','db','Sit tall with a dumbbell in each hand at your sides. Raise your arms out to the sides to shoulder height, then lower slowly.','Lighter weight.'],
 ['Dumbbell shoulder press','push','db','Seated or standing, press the weights from your shoulders straight overhead.','Sit down, lighter weight.'],
 
-['Seated lateral raises','push','db','Sit tall with a dumbbell in each hand at your sides. Raise your arms out to shoulder height with a slight bend in the elbows, then lower slowly.','Lighter weight.'],
+["Farmer's carry",'core','db','Hold a heavy dumbbell in each hand at your sides. Stand tall, shoulders back, and walk with short, steady steps.','Lighter weights.'],
 ['Bicep curls','pull','db','Dumbbells at your sides, palms forward. Curl up to your shoulders with elbows pinned, lower slowly.','Lighter weight.'],
 ['Superman hold','pull','','Lie face down. Lift your arms and legs a few inches, hold 2 seconds, lower.','Lift only your arms.'],
 ['Band pull-apart','pull','band','Hold the band at chest height, arms straight. Pull it apart until it touches your chest.','Hands wider apart.'],
@@ -230,7 +229,6 @@ const EX=[
 
 ['Mini-band glute bridge','legs','mini','Small band just above your knees. Lie on your back, knees bent, push your knees out against the band and lift your hips.','No band.'],
 ['Mini-band kickback','balance','mini chair','Small band around your ankles, hands on the chair. Kick one leg straight back, then return. Switch halfway.','No band.'],
-['Bench hip thrust','legs','bench','Upper back against the side of the bench, feet flat. Drive your hips up until your body is flat, squeeze, lower.','Glute bridge on the floor.'],
 ['Dumbbell bench press','push','db bench','Lie on the bench, weights over your chest. Lower to chest level, then press up.','Lighter weight.'],
 ['Bench-supported dumbbell row','pull','db bench','One knee and hand on the bench, back flat. Pull the weight to your hip, lower. Switch arms halfway.','Lighter weight.'],
 ['Band face pull','pull','band','Large band anchored at face height (door anchor or around a post). Pull toward your eyes with elbows high.','Lighter band.'],
@@ -290,7 +288,7 @@ const SHORT={strength:'strength',cardio:'cardio',stretch:'stretch',mix:'mixed'};
 const GEAR={db:'Dumbbells',band:'Large bands',mini:'Small bands',bench:'Bench',stairs:'Stairs',bike:'Exercise bike'};
 const WHERE={home:'At home',gym:'At the gym'};
 const FMTS={circuit:'Circuits (timed)',sets:'Sets & reps'};
-const HOLD={'Plank':30,'Side plank':30,'Wall sit':30,'Single-leg stand':30,'Suitcase carry':30};
+const HOLD={'Plank':30,'Side plank':30,'Wall sit':30,'Single-leg stand':30,'Suitcase carry':30,"Farmer's carry":30};
 const holdSec=e=>HOLD[e.n]||(e.c==='cardio'?60:['stretch','warm'].includes(e.c)?30:0);
 const REPS={'Single-leg glute bridge':'5 reps each side'};
 const repTxt=e=>REPS[e.n]||(/switch|alternate/i.test(e.cue)?'8 reps each side':'8 reps');
