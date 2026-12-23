@@ -97,6 +97,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--hot)}
 .ghost{background:var(--soft);color:var(--ink)}
 .hint{font-size:19px;padding:20px;border-radius:16px;background:var(--soft);margin:0}
 .fine{font-size:14px;color:var(--mut);margin-top:26px}
+.bw{border-color:var(--hot)}
+.bw .ex{align-items:center}
+.bws{min-height:44px;padding:8px 20px;font-size:16px}
 </style>
 <section class="plan wrap" id="plan"></section>
 
@@ -346,7 +349,8 @@ function buildBrady(){
   const t=state.type,used=new Set();
   const take=sl=>{const pool=bex.filter(e=>BSLOT[e.n]===sl&&!used.has(e.n));const e=pool[Math.floor(Math.random()*pool.length)];if(e)used.add(e.n);return e};
   const ath=(t==='lath'?['olympic','jump','jump','throw']:t==='lmix'?['olympic','jump','throw']:[]).map(take).filter(Boolean);
-  const lift=(t==='lstr'?['squat','single','quad','hip','ham','calf','glute']:t==='lmix'?['squat','single','ham']:[]).map(take).filter(Boolean);
+  /* every lift: 2 hamstring moves (core is always the full core list) */
+  const lift=(t==='lstr'?['squat','single','quad','hip','ham','ham','calf','glute']:t==='lmix'?['squat','single','ham','ham']:['ham','ham']).map(take).filter(Boolean);
   state.plan={brady:1,who:'brady',type:t,dur:0,warm:bex.filter(e=>e.c==='bwarm'),ath,lift,core:bex.filter(e=>e.c==='bcore'),blocks:[],sets:[],cool:[]};
 }
 function savePrefs(){if(state.who){prefs[state.who]={where:state.where,fmt:state.fmt,type:state.type,gear:state.gear,dur:state.dur};ls.set('hw-prefs',prefs)}}
@@ -365,7 +369,8 @@ function renderControls(){
   $('gear').innerHTML=Object.entries(GEAR).map(([k,l])=>`<button data-k="${k}" aria-pressed="${state.gear.includes(k)}">${l}</button>`).join('');
 }
 const exRow=(e,dose='')=>`<div class="ex"><b>${esc(e.n)}</b>${SHOW_VIDEOS?`<a href="${esc(vid(e))}" target="_blank" rel="noopener">Watch how ↗</a>`:''}<p>${dose?`<strong class="dose">${dose}</strong>${e.cue?' · ':''}`:''}${esc(e.cue)}</p></div>`;
-function renderPlan(){
+function renderPlan(){renderPlan0();if(state.who&&state.plan)$('plan').insertAdjacentHTML('afterbegin',builtCard())}
+function renderPlan0(){
   const el=$('plan'),p=state.plan;
   if(!state.who||!p){el.innerHTML='<p class="hint">Tap who\'s working out above to get a workout.</p>';return;}
   if(p.brady){
@@ -391,12 +396,31 @@ function renderPlan(){
   ${C?`<div class="blk"><h3>Stretch</h3><div class="meta">5 min · hold each stretch 1 minute, breathe slowly</div>${p.cool.map(e=>exRow(e)).join('')}</div>`:''}
   <p class="fine">Go at your own pace and stop if anything hurts. If you're new to exercise or have a health condition, check with your doctor first. Your workouts and ratings are shared with Brady so he can coach you.</p>`;
 }
+/* ---------- workouts Brady builds in the coach view ---------- */
+let BUILT=ls.get('hw-built',[]);
+async function loadBuilt(){
+  if(!SHEET_URL)return;
+  try{const d=await (await fetch(SHEET_URL+'?built=1')).json();
+    BUILT=(d.built||[]).map(b=>{let bl=[];try{bl=JSON.parse(b.Blocks)}catch(e){}return {id:String(b.ID),name:String(b.Name||'Workout'),for:String(b.For),blocks:Array.isArray(bl)?bl.filter(x=>x&&Array.isArray(x.items)&&x.items.length):[]}}).filter(b=>b.blocks.length).reverse();
+    ls.set('hw-built',BUILT);if(state.who)renderPlan()}catch(e){}
+}
+const bTxt=(bl,x)=>(+bl.sets||3)+' × '+x.v+(x.t==='sec'?' sec':' reps');
+function builtCard(){
+  const k=state.who==='brady'?'brady':'parents',l=BUILT.filter(b=>b.for===k);
+  if(!l.length)return '';
+  return `<div class="blk bw"><h3>${k==='brady'?'Your built workouts':'Workouts from Brady'}</h3><div class="meta">Made in the coach view · tap Start to do one instead of the workout below</div>${l.map(b=>`<div class="ex"><b>${esc(b.name)}</b><button class="btn go bws" data-bw="${esc(b.id)}">Start</button><p>${b.blocks.map((bl,i)=>`<em>Block ${i+1}:</em> ${bl.items.map(x=>esc(x.n)+' '+bTxt(bl,x)).join(', ')}`).join('<br>')}</p></div>`).join('')}</div>`;
+}
+function startBuilt(id){
+  const b=BUILT.find(x=>x.id===id);if(!b)return;
+  const pool=state.who==='brady'?bex:ex,find=n=>pool.find(e=>e.n===n)||ex.find(e=>e.n===n)||bex.find(e=>e.n===n)||{n,c:'',g:'',cue:'',easy:'',v:''};
+  startPlayer({built:1,name:b.name,who:state.who,dur:0,blocks:b.blocks.map(bl=>({sets:Math.max(1,Math.min(10,Math.round(+bl.sets)||3)),items:bl.items.map(x=>({e:find(x.n),t:x.t==='sec'?'sec':'reps',v:Math.max(1,Math.round(+x.v)||10)}))}))});
+}
 function renderAll(){renderWho();renderControls();renderPlan()}
 
 function setWho(k){
   state.who=k;const pr=prefs[k]||PEOPLE[k];
   state.where=pr.where||'home';state.fmt=pr.fmt||'circuit';state.type=k==='brady'?(BTYPES[pr.type]?pr.type:'lstr'):(TYPES[pr.type]?pr.type:'strength');state.gear=[...pr.gear];if(pr.dur)state.dur=pr.dur;
-  build();renderAll();
+  build();renderAll();loadBuilt();
   $('build').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 }
 function changed(){build();savePrefs();renderControls();renderPlan()}
@@ -408,7 +432,7 @@ $('where').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('fmts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.fmt=b.dataset.k;if(state.who)changed();else renderControls()});
 $('types').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.type=b.dataset.k;if(state.who)changed();else renderControls()});
 $('gear').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;state.gear=state.gear.includes(k)?state.gear.filter(x=>x!==k):[...state.gear,k];if(state.who)changed();else renderControls()});
-$('plan').addEventListener('click',e=>{if(e.target.id==='shuffle'){build();renderPlan()}if(e.target.id==='start')startPlayer()});
+$('plan').addEventListener('click',e=>{const bb=e.target.closest('[data-bw]');if(bb){startBuilt(bb.dataset.bw);return}if(e.target.id==='shuffle'){build();renderPlan()}if(e.target.id==='start')startPlayer()});
 
 /* ---------- sending to Brady ---------- */
 let mq=ls.get('hw-queue',[]),flushing=false;
@@ -442,6 +466,9 @@ function steps(p){
   p.cool.forEach(e=>s.push({k:'Stretch',e,t:60}));
   return s;
 }
+function builtSteps(p){
+  return p.blocks.map((b,i)=>({ss:1,untimed:1,e:b.items[0].e,pair:b.items.map(x=>x.e),tg:b.items.map(x=>({t:x.t,v:x.v})),sets:b.sets,lab:'Block '+(i+1),n:i+1,of:p.blocks.length,t:b.sets*(b.items.length*45+60)}));
+}
 function bradySteps(p){
   const s=[],big=d=>{const n=(d.match(/\d+/)||[''])[0];return /sec/.test(d)?n+'s':/min/.test(d)?n+' min':n};
   const lab=x=>/^\d+$/.test(x)?x+' reps':/^\d+ each side$/.test(x)?x.replace(' each',' reps each'):x;
@@ -459,7 +486,7 @@ function nextEx(i){for(let j=i+1;j<P.s.length;j++)if(P.s[j].e)return P.s[j];retu
 const secsDone=()=>P.s.slice(0,P.i).reduce((a,x)=>a+x.t,0)+((P.s[P.i]?.t||0)-P.left);
 function drawFb(){
   P.fbStep=P.i;const st=P.s[P.i],el=$('pfb');
-  if(P.finished){el.innerHTML=scale('o',P.overall)+`<textarea id="pnote" placeholder="${P.brady?'Notes (optional)':'Anything to tell Brady? (optional)'}" aria-label="Note for Brady"></textarea>`;return}
+  if(P.finished){el.innerHTML=scale('o',P.overall)+`<textarea id="pnote" placeholder="${P.who==='brady'?'Notes (optional)':'Anything to tell Brady? (optional)'}" aria-label="Note for Brady"></textarea>`;return}
   if(st&&st.ss){el.innerHTML=ssHtml(st);ssShowTm();return}
   const L=hasLog(st);
   if(!L){el.innerHTML='';return}
@@ -478,28 +505,32 @@ function initLog(L){
 }
 const stepper=(k,label,v)=>`<div class="stp"><span>${label}</span><div><button data-st="${k}" data-d="-1" aria-label="Less">−</button><input id="in-${k}" data-k="${k}" type="number" inputmode="decimal" min="0" value="${esc(v??'')}" aria-label="${label}"><button data-st="${k}" data-d="1" aria-label="More">+</button></div></div>`;
 function autoPause(){const st=P.s[P.i];if(!P.done&&!P.paused&&st&&!st.reps&&!st.untimed){P.paused=P.autoP=true;draw()}}
+const nSets=st=>st.sets||3;
+const hFor=(st,j)=>st.tg?(st.tg[j].t==='sec'?st.tg[j].v:0):holdSec(st.pair[j]);
+const rFor=(st,j)=>st.tg?(st.tg[j].t==='reps'?st.tg[j].v:8):+(repTxt(st.pair[j]).match(/\d+/)||[8])[0];
+const dFor=(st,j)=>st.tg?st.sets+' × '+st.tg[j].v+(st.tg[j].t==='sec'?' sec':' reps'):doseTxt(st.pair[j]);
 function ssData(st){
-  if(!P.fb[P.i])P.fb[P.i]=st.pair.map(e=>{const k=P.who+'|'+e.n,t=+(repTxt(e).match(/\d+/)||[8])[0],w=P.carryW[e.n]??lastW[k]??'';return {r:0,only:{},rows:[0,1,2].map(()=>({rp:t,w,done:false}))}});
+  if(!P.fb[P.i])P.fb[P.i]=st.pair.map((e,j)=>{const k=P.who+'|'+e.n,t=rFor(st,j),w=P.carryW[e.n]??lastW[k]??'';return {r:0,only:{},rows:[...Array(nSets(st))].map(()=>({rp:t,w,done:false}))}});
   return P.fb[P.i];
 }
 function ssHtml(st){
   const D=ssData(st);
-  return `<div class="sstm" id="sstm" hidden></div>`+st.pair.map((e,j)=>{const h=holdSec(e),wt=weighted(e),d=D[j],side=/each side/.test(repTxt(e)),cls='ssr'+(wt?'':' nw');
-    return `<div class="ssx"><div class="ssh"><b>${'AB'[j]} · ${esc(e.n)}</b><span>${esc(doseTxt(e))}</span></div>${e.cue?`<p class="ssc">${esc(e.cue)}</p>`:''}
+  return `<div class="sstm" id="sstm" hidden></div>`+st.pair.map((e,j)=>{const h=hFor(st,j),wt=weighted(e),d=D[j],side=/each side/.test(repTxt(e)),cls='ssr'+(wt?'':' nw');
+    return `<div class="ssx"><div class="ssh"><b>${st.pair.length>1?'ABCD'[j]+' · ':''}${esc(e.n)}</b><span>${esc(dFor(st,j))}</span></div>${e.cue?`<p class="ssc">${esc(e.cue)}</p>`:''}
     <div class="${cls} hd"><span></span><span>${h?'Hold':'Reps'+(side?' each side':'')}</span>${wt?`<span>lbs${e.g.includes('db')?' each':''}</span>`:''}<span></span></div>
     ${d.rows.map((r,n)=>`<div class="${cls}"><span>Set ${n+1}</span>${h?`<span>${h} sec</span>`:`<div class="rp"><button class="sm" data-sd="${j}-${n}" data-d="-1" aria-label="Fewer reps">−</button><input id="sr-${j}-${n}" data-sk="${j}-${n}-rp" type="number" inputmode="numeric" min="0" value="${esc(r.rp)}" aria-label="Set ${n+1} reps"><button class="sm" data-sd="${j}-${n}" data-d="1" aria-label="More reps">+</button></div>`}${wt?`<input id="sw-${j}-${n}" data-sk="${j}-${n}-w" type="number" inputmode="decimal" min="0" value="${esc(r.w)}" aria-label="Set ${n+1} weight">`:''}<button class="ck${h&&!r.done?' go':''}" id="ck-${j}-${n}" data-ck="${j}-${n}" aria-pressed="${r.done}" aria-label="Set ${n+1} done">${h&&!r.done?'Start':'✓'}</button></div>`).join('')}
     <div class="q2">How hard was ${esc(e.n)}?</div><div class="ssq">${[1,2,3,4,5].map(v=>`<button class="n" data-sr="${j}" data-v="${v}" aria-pressed="${d.r===v}" aria-label="${v} out of 5">${v}</button>`).join('')}</div><div class="scale" style="margin:4px auto 0"><span>1 = easy</span><span>5 = very hard</span></div></div>`}).join('');
 }
 function ssShowTm(){const b=$('sstm');if(!b)return;const t=P.tm;b.hidden=!t;if(t)b.innerHTML=`<span>${t.kind==='hold'?'Hold':'Rest'} · ${t.left>=60?fmt(t.left):t.left+' sec'}</span><button id="sstskip">${t.kind==='hold'?'Done':'Skip rest'}</button>`}
 function ssTimer(kind,left,j,n){P.tm={kind,left,j,n};ssShowTm()}
-function ssRest(j,n){const t=j===0?15:(n<2?60:0);P.tm=null;if(t)ssTimer('rest',t);else ssShowTm()}
-function ssMark(j,n,v){const st=P.s[P.i],D=ssData(st);D[j].rows[n].done=v;const h=holdSec(st.pair[j]),b=$('ck-'+j+'-'+n);if(b){b.setAttribute('aria-pressed',v);b.classList.toggle('go',!!h&&!v);b.textContent=h&&!v?'Start':'✓'}}
+function ssRest(j,n){const st=P.s[P.i],t=j<st.pair.length-1?15:(n<nSets(st)-1?60:0);P.tm=null;if(t)ssTimer('rest',t);else ssShowTm()}
+function ssMark(j,n,v){const st=P.s[P.i],D=ssData(st);D[j].rows[n].done=v;const h=hFor(st,j),b=$('ck-'+j+'-'+n);if(b){b.setAttribute('aria-pressed',v);b.classList.toggle('go',!!h&&!v);b.textContent=h&&!v?'Start':'✓'}}
 function ssTick(){const t=P.tm;if(!t)return;t.left--;if(t.left>0&&t.left<=3)beep(660,.12);if(t.left<=0){beep(880,.3);if(t.kind==='hold'){ssMark(t.j,t.n,true);ssRest(t.j,t.n)}else{P.tm=null;ssShowTm()}return}ssShowTm()}
 function ssClick(b,st){
   const D=ssData(st);
   if(b.id==='sstskip'){const t=P.tm;if(t&&t.kind==='hold'){ssMark(t.j,t.n,true);ssRest(t.j,t.n)}else{P.tm=null;ssShowTm()}return}
   if(b.dataset.sd){const [j,n]=b.dataset.sd.split('-').map(Number),r=D[j].rows[n];r.rp=Math.max(0,(parseFloat(r.rp)||0)+(+b.dataset.d));r.t=1;$('sr-'+j+'-'+n).value=r.rp;return}
-  if(b.dataset.ck){const [j,n]=b.dataset.ck.split('-').map(Number),r=D[j].rows[n],h=holdSec(st.pair[j]);
+  if(b.dataset.ck){const [j,n]=b.dataset.ck.split('-').map(Number),r=D[j].rows[n],h=hFor(st,j);
     if(r.done){ssMark(j,n,false);return}
     if(h){ssTimer('hold',h,j,n);return}
     ssMark(j,n,true);ssRest(j,n);return}
@@ -507,7 +538,7 @@ function ssClick(b,st){
 }
 function sendSS(st){
   const D=P.fb[P.i];if(!D)return;
-  st.pair.forEach((e,j)=>{const d=D[j],h=holdSec(e),wt=weighted(e),k=P.who+'|'+e.n;
+  st.pair.forEach((e,j)=>{const d=D[j],h=hFor(st,j),wt=weighted(e),k=P.who+'|'+e.n;
     const out=d.rows.map((r,n)=>({n,r})).filter(x=>x.r.done||x.r.t);
     if(!out.length){if(!d.r)return;out.push({n:-1,r:d.only})}
     out.forEach(({n,r},q)=>{const rp=h||n<0?NaN:parseFloat(r.rp),w=wt&&n>=0?parseFloat(r.w):NaN,dif=q===out.length-1?d.r:0;
@@ -521,14 +552,14 @@ function draw(){
   const st=P.s[P.i],d=secsDone(),nx=nextEx(P.i);
   if(!P.ready){
     $('player').classList.remove('rest','ss');$('pname').classList.add('q');$('pbar').style.width='0%';
-    $('pstep').textContent=P.brady?`${P.s.length} steps`:`${P.dur} min workout`;
+    $('pstep').textContent=P.built?P.plan.name:P.brady?`${P.s.length} steps`:`${P.dur} min workout`;
     $('pkind').textContent='Are you ready?';$('pname').textContent='First up: '+st.e.n;
     $('pclock').hidden=true;$('pvid').hidden=true;$('pfb').innerHTML='';$('pcue').textContent=st.e.cue;$('pnext').textContent='The timer starts when you tap the button.';
     $('ppause').textContent="I'm ready";return;
   }
   $('player').classList.toggle('rest',!!st.rest);$('player').classList.toggle('ss',!!st.ss);
-  $('pbar').style.width=(P.brady?P.i/P.s.length:d/P.total)*100+'%';
-  $('pstep').textContent=P.brady?`Step ${P.i+1} of ${P.s.length}`:(P.s.some(x=>x.reps)?'About ':'')+fmt(Math.max(0,P.total-d))+' left';
+  $('pbar').style.width=(P.brady||P.built?P.i/P.s.length:d/P.total)*100+'%';
+  $('pstep').textContent=P.brady||P.built?`Step ${P.i+1} of ${P.s.length}`:(P.s.some(x=>x.reps)?'About ':'')+fmt(Math.max(0,P.total-d))+' left';
   $('pname').classList.toggle('q',!!st.rest||!!st.ss);
   if(st.rest){
     const L=hasLog(st);
@@ -539,7 +570,7 @@ function draw(){
     $('pnext').textContent=rl+(nx?'Up next: '+nx.e.n:'');
     $('pvid').hidden=!nx||!SHOW_VIDEOS;if(nx){$('pvid').href=vid(nx.e);$('pvid').textContent='Watch next ↗'}
   }else if(st.ss){
-    $('pkind').textContent='Do A, then B, back-to-back · 3 rounds';$('pname').textContent=`${st.lab} of ${st.of}`;
+    $('pkind').textContent=st.pair.length>1?'Do '+[...'ABCD'].slice(0,st.pair.length).join(', then ')+', back-to-back · '+nSets(st)+' rounds':nSets(st)+' sets · rest between sets';$('pname').textContent=`${st.lab} of ${st.of}`;
     $('pcue').textContent='';$('pvid').hidden=true;$('pnext').textContent=nx?'After this: '+nx.e.n:'';
   }else{
     $('pkind').textContent=st.k;$('pname').textContent=st.e.n;
@@ -576,24 +607,25 @@ function tick(){
   if(P.left<=0){beep(880,.3);go(1);return}
   draw();
 }
-async function startPlayer(){
+async function startPlayer(bp){
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume?.()}catch(e){}
   try{lock=await navigator.wakeLock?.request('screen')}catch(e){}
-  const p=state.plan;
-  P={brady:!!p.brady,start:Date.now(),s:p.brady?bradySteps(p):steps(p),i:0,left:0,t:null,paused:false,done:false,finished:false,endSent:false,ready:false,plan:p,fb:{},fbStep:-1,overall:0,skip:new Set(),carryW:{},carryR:{},who:p.who,dur:p.dur,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+  const p=bp&&bp.built?bp:state.plan;
+  P={brady:!!p.brady,built:!!p.built,start:Date.now(),s:p.built?builtSteps(p):p.brady?bradySteps(p):steps(p),i:0,left:0,t:null,paused:false,done:false,finished:false,endSent:false,ready:false,plan:p,fb:{},fbStep:-1,overall:0,skip:new Set(),carryW:{},carryR:{},who:p.who,dur:p.dur,id:Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
   P.total=P.s.reduce((a,x)=>a+x.t,0);P.left=P.s[0].t;
   $('pend').textContent='End';$('pback').hidden=$('pskip').hidden=true;$('player').classList.add('on');document.body.style.overflow='hidden';draw();
   P.t=setInterval(tick,1000);
 }
 function sendStart(){
   const p=P.plan;
-  if(p.brady)send({kind:'start',id:P.id,who:who(),dur:'',type:BTYPES[p.type],gear:'Gym',exercises:[['Athletic',p.ath],['Strength',p.lift],['Core',p.core||[]]].filter(x=>x[1].length).map(([t,l])=>t+': '+l.map(e=>e.n+' '+bdose(e)).join(', ')).join(' | ')});
+  if(p.built)send({kind:'start',id:P.id,who:who(),dur:'',type:'Built · '+p.name,gear:'',exercises:p.blocks.map((b,i)=>'Block '+(i+1)+': '+b.items.map(x=>x.e.n+' '+b.sets+' × '+x.v+(x.t==='sec'?' sec':' reps')).join(', ')).join(' | ')});
+  else if(p.brady)send({kind:'start',id:P.id,who:who(),dur:'',type:BTYPES[p.type],gear:'Gym',exercises:[['Athletic',p.ath],['Strength',p.lift],['Core',p.core||[]]].filter(x=>x[1].length).map(([t,l])=>t+': '+l.map(e=>e.n+' '+bdose(e)).join(', ')).join(' | ')});
   else send({kind:'start',id:P.id,who:who(),dur:p.dur,type:TYPES[p.type]+(p.fmt==='sets'?' · supersets':' · circuits'),gear:p.where==='gym'?'Gym':(state.gear.map(g=>GEAR[g]).join(', ')||'None'),
     exercises:p.fmt==='sets'?p.sets.map((pr,i)=>'Superset '+(i+1)+': '+pr.map(e=>e.n+' '+doseTxt(e)).join(', ')).join(' | '):p.blocks.map((b,i)=>'Circuit '+'ABC'[i]+': '+b.list.map(e=>e.n).join(', ')).join(' | ')});
 }
 function sendEnd(status){
   if(P.endSent)return;P.endSent=true;const n=$('pnote');
-  send({kind:'end',id:P.id,who:who(),status,minutes:P.brady?Math.round((Date.now()-P.start)/60000):Math.round(Math.min(secsDone(),P.total)/60),overall:P.overall||'',note:P.finished&&n?n.value.trim().slice(0,1000):''});
+  send({kind:'end',id:P.id,who:who(),status,minutes:P.brady||P.built?Math.round((Date.now()-P.start)/60000):Math.round(Math.min(secsDone(),P.total)/60),overall:P.overall||'',note:P.finished&&n?n.value.trim().slice(0,1000):''});
 }
 function closePlayer(){
   clearInterval(P.t);
@@ -603,17 +635,17 @@ function closePlayer(){
 }
 function finish(){
   clearInterval(P.t);P.done=true;P.finished=true;P.i=P.s.length;P.left=0;
-  const log=ls.get('hw-log',[]);log.push({who:P.who,date:today(),min:P.brady?Math.round((Date.now()-P.start)/60000):P.dur});ls.set('hw-log',log);
+  const log=ls.get('hw-log',[]);log.push({who:P.who,date:today(),min:P.brady||P.built?Math.round((Date.now()-P.start)/60000):P.dur});ls.set('hw-log',log);
   $('player').classList.remove('rest','ss');$('pname').classList.remove('q');$('pbar').style.width='100%';$('pstep').textContent='Finished';
-  $('pkind').textContent='Nice work! How hard was it overall?';$('pname').textContent=P.brady?'Lift done':`${P.dur} minutes done, ${who()}`;
-  $('pclock').hidden=true;$('pvid').hidden=true;$('pcue').textContent='';$('pnext').textContent=P.brady?'Saved to your coach view.':'Your answers go to Brady.';
-  drawFb();$('pback').hidden=$('pskip').hidden=true;$('ppause').textContent=P.brady?'Save':'Send to Brady';$('pend').textContent='Close';beep(990,.4);renderWho();
+  $('pkind').textContent='Nice work! How hard was it overall?';$('pname').textContent=P.built?P.plan.name+' done':P.brady?'Lift done':`${P.dur} minutes done, ${who()}`;
+  $('pclock').hidden=true;$('pvid').hidden=true;$('pcue').textContent='';$('pnext').textContent=P.who==='brady'?'Saved to your coach view.':'Your answers go to Brady.';
+  drawFb();$('pback').hidden=$('pskip').hidden=true;$('ppause').textContent=P.who==='brady'?'Save':'Send to Brady';$('pend').textContent='Close';beep(990,.4);renderWho();
 }
 $('pend').addEventListener('click',closePlayer);
 $('pback').addEventListener('click',()=>{if(!P.done)go(-1)});
 $('pskip').addEventListener('click',()=>{if(P.done)return;if(!P.s[P.i].rest)P.skip.add(P.i);go(1)});
 $('ppause').addEventListener('click',()=>{if(P.finished){closePlayer();return}if(P.done)return;if(!P.ready){P.ready=true;P.start=Date.now();P.left=P.s[0].t;sendStart();$('pback').hidden=$('pskip').hidden=false;beep(880,.2);draw();return}if(P.s[P.i].reps||P.s[P.i].untimed){beep(880,.2);go(1);return}P.paused=!P.paused;draw()});
-$('pfb').addEventListener('input',e=>{if(e.target.dataset.sk){const st=P.s[P.i];if(!st||!st.ss||P.done)return;const [j,n,k]=e.target.dataset.sk.split('-'),rows=ssData(st)[+j].rows;rows[+n][k]=e.target.value;rows[+n].t=1;if(k==='w'){for(let m=+n+1;m<3;m++)if(!rows[m].wt){rows[m].w=e.target.value;const x=$('sw-'+j+'-'+m);if(x)x.value=e.target.value}rows[+n].wt=1}return}const k=e.target.dataset.k;if(!k||P.done)return;const f=P.fb[P.i]||(P.fb[P.i]={});f[k]=e.target.value;f.touched=1});
+$('pfb').addEventListener('input',e=>{if(e.target.dataset.sk){const st=P.s[P.i];if(!st||!st.ss||P.done)return;const [j,n,k]=e.target.dataset.sk.split('-'),rows=ssData(st)[+j].rows;rows[+n][k]=e.target.value;rows[+n].t=1;if(k==='w'){for(let m=+n+1;m<rows.length;m++)if(!rows[m].wt){rows[m].w=e.target.value;const x=$('sw-'+j+'-'+m);if(x)x.value=e.target.value}rows[+n].wt=1}return}const k=e.target.dataset.k;if(!k||P.done)return;const f=P.fb[P.i]||(P.fb[P.i]={});f[k]=e.target.value;f.touched=1});
 $('pfb').addEventListener('focusin',e=>{if(e.target.dataset.k)autoPause()});
 $('pfb').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const box=$('pfb');
@@ -628,7 +660,7 @@ $('pfb').addEventListener('click',e=>{
 /* ---------- start ---------- */
 function start(d){
   if(d&&d.dur)state=Object.assign(state,d);
-  renderAll();flush();
+  renderAll();flush();loadBuilt();
 }
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.claude?.hot?.snapshot(()=>state);
