@@ -338,7 +338,10 @@ function build(){
   const warm=[],byName=n=>ex.find(e=>e.n===n);let left=300;
   if(state.where==='gym'||state.gear.includes('bike')){warm.push(byName('Bike warm-up'));left-=180}
   const sides=left>120?['lower','upper','lower','upper','lower']:['upper','lower'];
-  sides.forEach(sd=>{const e=pick('warm',used,sd==='upper'?isUp:x=>!isUp(x));warm.push(e);if(e.n==='Arm circles forward')warm.push(byName('Arm circles backward'))});
+  /* warm-up never repeats a move: if none are left for a slot, that slot is skipped */
+  const okG=g=>!g||g==='chair'||state.where==='gym'||(g!=='gym'&&state.gear.includes(g));
+  const wpick=sd=>{const l=ex.filter(e=>e.c==='warm'&&!NOPICK.includes(e.n)&&!used.has(e.n)&&e.g.split(' ').every(okG)&&(sd==='upper'?isUp(e):!isUp(e)));if(!l.length)return null;const e=l[Math.floor(Math.random()*l.length)];used.add(e.n);return e};
+  sides.forEach(sd=>{const e=wpick(sd);if(!e)return;warm.push(e);if(e.n==='Arm circles forward')warm.push(byName('Arm circles backward'))});
   const blocks=[],sets=[];
   if(state.fmt==='sets'){const cats=TPL[state.type].flat(),n=Math.max(1,Math.round(M/6.75));for(let i=0;i<n;i++)sets.push([pick(cats[(2*i)%cats.length],used),pick(cats[(2*i+1)%cats.length],used)])}
   else for(let i=0;i<B;i++)blocks.push({rounds:Math.floor(R/B)+(i<R%B?1:0),list:TPL[state.type][i].map(c=>pick(c,used))});
@@ -385,12 +388,12 @@ function renderPlan0(){
   }
   const name=PEOPLE[state.who].name,L='ABC';
   const S=p.fmt==='sets',M=p.main??p.dur-10,C=p.cool.length>0;
-  const segs=[['Warm-up',5,1],...(S?[['Sets',M,0]]:p.blocks.map((b,i)=>['Circuit '+L[i],b.rounds*5,0])),...(C?[['Stretch',5,1]]:[])];
+  const segs=[['Warm-up',wmin(p.warm),1],...(S?[['Sets',M,0]]:p.blocks.map((b,i)=>['Circuit '+L[i],b.rounds*5,0])),...(C?[['Stretch',5,1]]:[])];
   el.innerHTML=`<h2>${esc(name)}'s ${p.dur}-minute ${SHORT[p.type]} workout${p.where==='gym'?' at the gym':''}</h2>
   <p class="sub">${S?`Warm up, ${p.sets.length} superset${p.sets.length>1?'s':''} (${p.sets.length*2} exercises, 3 sets each)${C?', stretch':''}. Each superset is one page: check off each set and the timer runs your rests.`:`Warm up, ${p.blocks.length} circuit${p.blocks.length>1?'s':''}${C?', stretch':''}. The timer tells you when to switch.`}</p>
   <div class="bar">${segs.map(([l,m,c])=>`<i class="${c?'calm':''}" style="flex:${m}">${l==='Warm-up'?'Warm':l} ${m}m</i>`).join('')}</div>
   <div class="acts"><button class="btn go" id="start">Start workout</button><button class="btn ghost" id="shuffle">New mix</button></div>
-  <div class="blk"><h3>Warm-up</h3><div class="meta">5 min · keep moving</div>${p.warm.map(e=>exRow(e,wdose(e))).join('')}</div>
+  <div class="blk"><h3>Warm-up</h3><div class="meta">${wmin(p.warm)} min · keep moving</div>${p.warm.map(e=>exRow(e,wdose(e))).join('')}</div>
   ${S?p.sets.map((pr,i)=>`<div class="blk"><h3>Superset ${i+1}</h3><div class="meta">Do 1 set of each back-to-back, rest 1 min, repeat 3 times</div>${pr.map((e,j)=>exRow(e,(j?'B':'A')+' · '+doseTxt(e))).join('')}</div>`).join(''):''}
   ${p.blocks.map((b,i)=>`<div class="blk"><h3>Circuit ${L[i]}</h3><div class="meta">${b.rounds*5} min · ${b.rounds} round${b.rounds>1?'s':''} · 40 sec on, 20 sec rest · 1 min break after each round</div>${b.list.map(e=>exRow(e)).join('')}</div>`).join('')}
   ${C?`<div class="blk"><h3>Stretch</h3><div class="meta">5 min · hold each stretch 1 minute, breathe slowly</div>${p.cool.map(e=>exRow(e)).join('')}</div>`:''}
@@ -451,7 +454,7 @@ const weighted=e=>e.c==='bath'?/clean|Hack|med ball|Kettlebell/i.test(e.n):e.c==
 let lastW=ls.get('hw-weights',{}),lastR=ls.get('hw-reps',{});
 const WSEC={'Bike warm-up':180,'Arm circles forward':30,'Arm circles backward':30};
 const DIST={'Band walk forward':'8 yards','Band walk lateral':'8 yards'};
-const wsec=e=>WSEC[e.n]||60,wdose=e=>DIST[e.n]?'3 × '+DIST[e.n]:durTxt(wsec(e)),durTxt=t=>t>=60?t/60+' min':t+' sec';
+const wmin=l=>Math.max(1,Math.round(l.reduce((a,e)=>a+(DIST[e.n]?90:wsec(e)),0)/60)),wsec=e=>WSEC[e.n]||60,wdose=e=>DIST[e.n]?'3 × '+DIST[e.n]:durTxt(wsec(e)),durTxt=t=>t>=60?t/60+' min':t+' sec';
 const NOPICK=['Bike warm-up','Arm circles backward'];
 const UPPER_WU=['Arm circles forward'],isUp=e=>UPPER_WU.includes(e.n);
 const scale=(k,v)=>`<div class="row">${[1,2,3,4,5].map(n=>`<button class="n" data-${k}="${n}" aria-pressed="${v===n}" aria-label="${n} out of 5">${n}</button>`).join('')}</div><div class="scale"><span>1 = easy</span><span>5 = very hard</span></div>`;
